@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "journal-*": false,
+      "docs-*": false,
+      "planning-*": false
+    }
+  },
+  "github": {
+    "autoJobCancelation": true
+  },
+  "ignoreCommand": "node scripts/vercel-ignore-build.mjs"
+}
