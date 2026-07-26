@@ -6,7 +6,7 @@ updated.
 
 ## Phase 0 — Governance and free-tier controls
 
-Status: implemented; repository checkpoint pending merge.
+Status: completed and merged in pull request #1.
 
 - Record the current architecture, project state, release method, and handoff.
 - Apply and source-control the free-tier database hardening migration.
@@ -20,6 +20,9 @@ Acceptance: migration verified, the production build passes, the existing lint
 baseline is recorded, one preview passes, and the Phase 0 checkpoint is merged.
 
 ## Phase 1 — CCSF/TUT institutional shell
+
+Status: implementation and local verification complete on
+`agent/phase-1-institutional-shell`; checkpoint preview and review pending.
 
 - Confirm the approved CCSF/TUT name, logo, colors, typography, and usage rules.
 - Replace OfficeKonnect placeholder branding throughout public, auth, and

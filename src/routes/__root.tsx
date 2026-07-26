@@ -15,6 +15,7 @@ import { useAuth } from "@/hooks/use-auth";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { INSTITUTION } from "@/lib/institution";
 
 function NotFoundComponent() {
   return (
@@ -81,10 +82,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "OfficeKonnect" },
-      { name: "description", content: "Professional Office Productivity Platform" },
-      { property: "og:title", content: "OfficeKonnect" },
-      { property: "og:description", content: "Professional Office Productivity Platform" },
+      { name: "theme-color", content: "#C8102E" },
+      { title: INSTITUTION.appName },
+      {
+        name: "description",
+        content: `${INSTITUTION.forumName} operational workspace at ${INSTITUTION.universityName}.`,
+      },
+      { property: "og:title", content: INSTITUTION.appName },
+      {
+        property: "og:description",
+        content: `${INSTITUTION.strapline} at ${INSTITUTION.universityShortName}.`,
+      },
       { property: "og:type", content: "website" },
     ],
     links: [
@@ -116,7 +124,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, mfaRequired } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -124,14 +132,22 @@ function RootComponent() {
     if (isLoading) return;
 
     const isAuthPage = location.pathname.startsWith("/auth");
-    const isPublicPage = ["/", "/pricing", "/privacy", "/terms", "/contact"].includes(location.pathname);
+    const isMfaPage = location.pathname === "/auth/mfa";
+    const isPasswordResetPage = location.pathname === "/auth/reset-password";
+    const isPublicPage = ["/", "/pricing", "/privacy", "/terms", "/contact"].includes(
+      location.pathname,
+    );
 
     if (!user && !isAuthPage && !isPublicPage) {
       navigate({ to: "/auth/login" });
-    } else if (user && isAuthPage) {
+    } else if (user && isPasswordResetPage) {
+      return;
+    } else if (user && mfaRequired && !isMfaPage) {
+      navigate({ to: "/auth/mfa" });
+    } else if (user && !mfaRequired && isAuthPage) {
       navigate({ to: "/dashboard" });
     }
-  }, [user, isLoading, location.pathname, navigate]);
+  }, [user, isLoading, mfaRequired, location.pathname, navigate]);
 
   if (isLoading) {
     return (

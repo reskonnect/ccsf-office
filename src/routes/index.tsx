@@ -1,154 +1,215 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  FileText,
-  PenTool,
-  Mail,
-  Mic,
-  Users,
-  Shield,
   ArrowRight,
   CheckCircle2,
-  Sparkles,
+  FileCheck2,
+  FileText,
+  Mail,
+  Mic,
+  PenTool,
+  ShieldCheck,
+  Users,
 } from "lucide-react";
+import { InstitutionalBrand } from "@/components/institutional-brand";
 import { Button } from "@/components/ui/button";
+import { INSTITUTION } from "@/lib/institution";
 
 export const Route = createFileRoute("/")({
   component: LandingPage,
   head: () => ({
     meta: [
-      { title: "OfficeKonnect — Documents, Signatures & Bulk Email for Modern Teams" },
+      {
+        title: `${INSTITUTION.appName} | ${INSTITUTION.forumName}`,
+      },
       {
         name: "description",
-        content:
-          "OfficeKonnect is the all-in-one workspace for smart documents, legally binding e-signatures, branded letterheads, personalised bulk email and voice-to-text — built for productive offices.",
+        content: `${INSTITUTION.appName} is the role-aware operational workspace for the ${INSTITUTION.forumName} at ${INSTITUTION.universityName}.`,
       },
-      { property: "og:title", content: "OfficeKonnect — One workspace for every office task" },
+      {
+        property: "og:title",
+        content: `${INSTITUTION.appName} | ${INSTITUTION.strapline}`,
+      },
       {
         property: "og:description",
         content:
-          "Documents, signatures, letterheads, bulk email, contacts and voice notes — unified, secure, and fast.",
+          "Coordinate documents, approvals, communications, contacts, and voice notes in one secure workspace.",
       },
     ],
   }),
 });
 
 const modules = [
-  { icon: FileText, name: "Smart Documents", desc: "Upload, convert, version and share PDFs, Word and images with a single source of truth." },
-  { icon: PenTool, name: "E-Signatures", desc: "Request and apply legally binding signatures with full audit trails and field placement." },
-  { icon: Mail, name: "Mail Center", desc: "Send personalised bulk campaigns via Brevo with live open, click and bounce analytics." },
-  { icon: Users, name: "Contacts & Groups", desc: "Import, segment and sync contacts. Build the right list for every campaign." },
-  { icon: Mic, name: "Voice Notes", desc: "Record meetings on any device. Get transcripts in seconds with Whisper-grade accuracy." },
-  { icon: Shield, name: "Workspace Security", desc: "Row-level security, role-based access, audit logs and encrypted integrations by default." },
-];
+  {
+    icon: FileText,
+    name: "Operational documents",
+    description:
+      "Create a reliable source of truth for notices, reports, meeting packs, and supporting files.",
+  },
+  {
+    icon: PenTool,
+    name: "Approvals and signatures",
+    description:
+      "Route documents for review and signature with clear ownership and an auditable history.",
+  },
+  {
+    icon: Mail,
+    name: "Stakeholder communication",
+    description:
+      "Prepare targeted, branded communication for approved campus and community audiences.",
+  },
+  {
+    icon: Users,
+    name: "Contacts and groups",
+    description:
+      "Maintain structured stakeholder lists for campus teams, partners, and response coordination.",
+  },
+  {
+    icon: Mic,
+    name: "Voice notes",
+    description:
+      "Capture authorised meeting notes on mobile and convert them into searchable working records.",
+  },
+  {
+    icon: ShieldCheck,
+    name: "Role-aware access",
+    description:
+      "Keep viewers, members, administrators, and owners within explicit workspace boundaries.",
+  },
+] as const;
+
+const workflow = [
+  {
+    title: "Capture",
+    description: "Record the document, stakeholder information, or approved operational note.",
+  },
+  {
+    title: "Coordinate",
+    description: "Assign the right people, review the material, and keep communication together.",
+  },
+  {
+    title: "Close the loop",
+    description: "Approve, sign, send, and retain an auditable result for the workspace.",
+  },
+] as const;
 
 function LandingPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Nav */}
-      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link to="/" className="flex items-center gap-2">
-            <div className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground font-bold">
-              O
-            </div>
-            <span className="text-base font-semibold tracking-tight">OfficeKonnect</span>
+      <div
+        aria-hidden="true"
+        className="h-1 bg-gradient-to-r from-primary via-institution-gold to-institution-blue"
+      />
+      <header className="sticky top-0 z-40 border-b bg-background/92 backdrop-blur">
+        <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between px-4 sm:px-6">
+          <Link
+            to="/"
+            className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <InstitutionalBrand compact />
           </Link>
           <nav className="hidden items-center gap-7 text-sm text-muted-foreground md:flex">
-            <a href="#features" className="hover:text-foreground">Features</a>
-            <a href="#how" className="hover:text-foreground">How it works</a>
-            <a href="#security" className="hover:text-foreground">Security</a>
+            <a href="#modules" className="transition-colors hover:text-foreground">
+              Modules
+            </a>
+            <a href="#workflow" className="transition-colors hover:text-foreground">
+              Workflow
+            </a>
+            <a href="#governance" className="transition-colors hover:text-foreground">
+              Governance
+            </a>
           </nav>
           <div className="flex items-center gap-2">
             <Button asChild variant="ghost" size="sm">
               <Link to="/auth/login">Sign in</Link>
             </Button>
-            <Button asChild size="sm">
-              <Link to="/auth/register">Get started</Link>
+            <Button asChild size="sm" className="hidden sm:inline-flex">
+              <Link to="/auth/register">Create account</Link>
             </Button>
           </div>
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 opacity-60"
-          style={{
-            background:
-              "radial-gradient(60% 50% at 50% 0%, color-mix(in oklab, var(--primary) 18%, transparent), transparent 70%)",
-          }}
-        />
-        <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:py-28">
-          <div className="space-y-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">
-              <Sparkles className="h-3.5 w-3.5 text-primary" />
-              Base V1 — now in early access
+      <main>
+        <section className="relative isolate overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 -z-20 bg-[linear-gradient(135deg,color-mix(in_oklab,var(--primary)_8%,transparent),transparent_42%,color-mix(in_oklab,var(--institution-blue)_8%,transparent))]"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute -right-36 top-8 -z-10 h-96 w-96 rounded-full bg-institution-blue/10 blur-3xl"
+          />
+          <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:py-28">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full border bg-background/80 px-3 py-1.5 text-xs font-semibold text-muted-foreground shadow-sm">
+                <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
+                {INSTITUTION.forumName} · {INSTITUTION.universityShortName}
+              </div>
+              <h1 className="mt-6 max-w-3xl text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+                Coordinate safer campuses with{" "}
+                <span className="text-primary">one trusted workspace.</span>
+              </h1>
+              <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+                Bring operational documents, approvals, communication, contacts, and meeting notes
+                together for clearer coordination across the campus safety community.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Button asChild size="lg">
+                  <Link to="/auth/register">
+                    Create account <ArrowRight className="ml-2 h-4 w-4" />
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="lg">
+                  <Link to="/auth/login">Sign in</Link>
+                </Button>
+              </div>
+              <ul className="mt-8 grid gap-2.5 text-sm text-muted-foreground sm:grid-cols-2">
+                {[
+                  "Four explicit workspace roles",
+                  "Responsive on desktop and mobile",
+                  "TOTP multi-factor authentication",
+                  "Supabase row-level security",
+                ].map((item) => (
+                  <li key={item} className="flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-primary" aria-hidden="true" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
             </div>
-            <h1 className="text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
-              One workspace for every <span className="text-primary">office task</span>.
-            </h1>
-            <p className="max-w-xl text-lg leading-relaxed text-muted-foreground">
-              Documents, signatures, letterheads, bulk email, contacts and voice
-              notes — unified in a single, secure workspace. Built for productive
-              offices, freelancers and growing teams.
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <Button asChild size="lg">
-                <Link to="/auth/register">
-                  Start free <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
-              <Button asChild variant="outline" size="lg">
-                <Link to="/auth/login">Sign in</Link>
-              </Button>
-            </div>
-            <ul className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
-              {[
-                "Free workspace included",
-                "No credit card required",
-                "Brevo & OpenAI ready",
-                "Workspace-level security",
-              ].map((item) => (
-                <li key={item} className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-primary" /> {item}
-                </li>
-              ))}
-            </ul>
-          </div>
 
-          {/* Mock product card */}
-          <div className="relative">
-            <div
-              aria-hidden
-              className="absolute -inset-4 -z-10 rounded-3xl"
-              style={{
-                background:
-                  "linear-gradient(140deg, color-mix(in oklab, var(--primary) 22%, transparent), transparent 60%)",
-                filter: "blur(20px)",
-              }}
-            />
-            <div className="rounded-2xl border border-border bg-card p-3 shadow-xl">
-              <div className="rounded-xl bg-muted/40 p-4">
-                <div className="mb-4 flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-destructive/60" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-warning/60" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-success/60" />
+            <div className="relative">
+              <div
+                aria-hidden="true"
+                className="absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-br from-primary/20 via-institution-gold/15 to-institution-blue/20 blur-2xl"
+              />
+              <div className="overflow-hidden rounded-3xl border bg-card shadow-2xl">
+                <div className="flex items-center justify-between border-b bg-institution-navy px-5 py-4 text-white">
+                  <InstitutionalBrand compact inverse />
+                  <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider">
+                    Administrator
+                  </span>
                 </div>
-                <div className="grid gap-3">
-                  {modules.slice(0, 4).map((m) => (
+                <div className="space-y-3 p-5">
+                  <div className="rounded-xl border bg-muted/35 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Today&apos;s workspace
+                    </p>
+                    <p className="mt-1 text-lg font-semibold">Campus coordination</p>
+                  </div>
+                  {modules.slice(0, 4).map((module) => (
                     <div
-                      key={m.name}
-                      className="flex items-center justify-between rounded-lg border border-border bg-background px-3 py-3"
+                      key={module.name}
+                      className="flex items-center gap-3 rounded-xl border bg-background p-3.5"
                     >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
-                          <m.icon className="h-4 w-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">{m.name}</p>
-                          <p className="truncate text-xs text-muted-foreground">{m.desc}</p>
-                        </div>
+                      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                        <module.icon className="h-4 w-4" aria-hidden="true" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">{module.name}</p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {module.description}
+                        </p>
                       </div>
                       <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                     </div>
@@ -157,112 +218,109 @@ function LandingPage() {
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Features */}
-      <section id="features" className="border-t border-border bg-muted/30">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <div className="max-w-2xl">
-            <p className="text-sm font-semibold uppercase tracking-wider text-primary">
-              Everything in one place
-            </p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-              Six modules. Zero context switching.
-            </h2>
-            <p className="mt-3 text-muted-foreground">
-              OfficeKonnect replaces the scattered tools your team uses today —
-              with shared data, shared permissions and a consistent UI.
-            </p>
-          </div>
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {modules.map((m) => (
-              <div
-                key={m.name}
-                className="group rounded-2xl border border-border bg-card p-6 transition-shadow hover:shadow-md"
-              >
-                <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary">
-                  <m.icon className="h-5 w-5" />
-                </div>
-                <h3 className="mt-5 text-base font-semibold">{m.name}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{m.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* How */}
-      <section id="how" className="border-t border-border">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-wider text-primary">
-                How it works
+        <section id="modules" className="border-y bg-muted/30">
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+            <div className="max-w-2xl">
+              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">
+                Operational modules
               </p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-                Set up your workspace in under a minute.
+              <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+                Shared tools for coordinated work.
               </h2>
-              <p className="mt-3 text-muted-foreground">
-                Sign up, invite your team, and connect Brevo for email or
-                OpenAI for transcription. Everything else is already wired.
+              <p className="mt-4 leading-relaxed text-muted-foreground">
+                Each module uses the same workspace membership and permissions, reducing duplicated
+                lists, disconnected files, and unclear ownership.
               </p>
             </div>
-            <ol className="space-y-5">
-              {[
-                { t: "Create your workspace", d: "Personal workspace is provisioned automatically on sign-up." },
-                { t: "Upload or import", d: "Drop documents, import contacts via CSV, or record a voice note." },
-                { t: "Send, sign, ship", d: "Send a campaign, request a signature, export a transcript — all from one place." },
-              ].map((s, i) => (
-                <li key={s.t} className="flex gap-4 rounded-xl border border-border bg-card p-5">
-                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground font-semibold">
-                    {i + 1}
+            <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {modules.map((module) => (
+                <article
+                  key={module.name}
+                  className="rounded-2xl border bg-card p-6 shadow-sm transition-transform hover:-translate-y-0.5"
+                >
+                  <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary">
+                    <module.icon className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <h3 className="mt-5 font-semibold">{module.name}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {module.description}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="workflow">
+          <div className="mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">
+                One operational flow
+              </p>
+              <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+                From working record to accountable outcome.
+              </h2>
+              <p className="mt-4 leading-relaxed text-muted-foreground">
+                A consistent shell keeps the next action, workspace context, and access level
+                visible on desktop and mobile.
+              </p>
+            </div>
+            <ol className="space-y-4">
+              {workflow.map((step, index) => (
+                <li key={step.title} className="flex gap-4 rounded-2xl border bg-card p-5">
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary font-bold text-primary-foreground">
+                    {index + 1}
                   </div>
                   <div>
-                    <p className="font-medium">{s.t}</p>
-                    <p className="text-sm text-muted-foreground">{s.d}</p>
+                    <p className="font-semibold">{step.title}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                      {step.description}
+                    </p>
                   </div>
                 </li>
               ))}
             </ol>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Security */}
-      <section id="security" className="border-t border-border bg-muted/30">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <div className="rounded-3xl border border-border bg-card p-8 sm:p-12">
-            <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
-              <div className="max-w-2xl">
-                <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-                  <Shield className="h-3.5 w-3.5" /> Security & Privacy
-                </div>
-                <h2 className="mt-4 text-3xl font-bold tracking-tight">
-                  Built on row-level security, audit logs and encrypted integrations.
-                </h2>
-                <p className="mt-3 text-muted-foreground">
-                  Every workspace is isolated. Every action is logged. Every
-                  third-party token is stored encrypted. You stay in control.
-                </p>
+        <section id="governance" className="border-t bg-institution-navy text-white">
+          <div className="mx-auto grid max-w-7xl gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_auto] lg:items-center">
+            <div className="max-w-3xl">
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">
+                <FileCheck2 className="h-3.5 w-3.5" />
+                Governed access
               </div>
-              <Button asChild size="lg">
-                <Link to="/auth/register">
-                  Start free <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
+              <h2 className="mt-4 text-3xl font-bold tracking-tight">
+                Role vocabulary that staff can understand.
+              </h2>
+              <p className="mt-3 text-white/70">
+                Viewers read, members operate, administrators manage the workspace, and owners
+                retain billing and destructive authority.
+              </p>
             </div>
+            <Button asChild size="lg" variant="secondary">
+              <Link to="/auth/login">
+                Open workspace <ArrowRight className="ml-2 h-4 w-4" />
+              </Link>
+            </Button>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
-      {/* Footer */}
-      <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:px-6">
-          <p>© {new Date().getFullYear()} OfficeKonnect. All rights reserved.</p>
+      <footer className="border-t">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p>
+            © {new Date().getFullYear()} {INSTITUTION.appName}. {INSTITUTION.universityName}.
+          </p>
           <div className="flex items-center gap-5">
-            <Link to="/auth/login" className="hover:text-foreground">Sign in</Link>
-            <Link to="/auth/register" className="hover:text-foreground">Create account</Link>
+            <Link to="/auth/login" className="hover:text-foreground">
+              Sign in
+            </Link>
+            <Link to="/auth/register" className="hover:text-foreground">
+              Create account
+            </Link>
           </div>
         </div>
       </footer>

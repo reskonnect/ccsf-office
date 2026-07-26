@@ -19,7 +19,7 @@ import { Loader2, Mail } from "lucide-react";
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  password: z.string().min(1, "Enter your password"),
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
@@ -81,10 +81,8 @@ function LoginComponent() {
   return (
     <div className="space-y-6">
       <div className="space-y-2 text-center">
-        <h2 className="text-2xl font-bold">Sign In</h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Enter your credentials to access your account
-        </p>
+        <h2 className="text-2xl font-bold">Sign in</h2>
+        <p className="text-sm text-muted-foreground">Access the CCSF operational workspace</p>
       </div>
 
       <Form {...form}>
@@ -96,7 +94,12 @@ function LoginComponent() {
               <FormItem>
                 <FormLabel>Email</FormLabel>
                 <FormControl>
-                  <Input placeholder="name@company.com" {...field} />
+                  <Input
+                    type="email"
+                    autoComplete="email"
+                    placeholder="name@tut.ac.za"
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -117,7 +120,12 @@ function LoginComponent() {
                   </Link>
                 </div>
                 <FormControl>
-                  <Input type="password" placeholder="••••••••" {...field} />
+                  <Input
+                    type="password"
+                    autoComplete="current-password"
+                    placeholder="••••••••••••"
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -130,7 +138,7 @@ function LoginComponent() {
                 Signing in...
               </>
             ) : (
-              "Sign In"
+              "Sign in"
             )}
           </Button>
         </form>
@@ -141,9 +149,7 @@ function LoginComponent() {
           <span className="w-full border-t border-slate-200 dark:border-slate-800" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-white px-2 text-slate-500 dark:bg-slate-900">
-            Or continue with
-          </span>
+          <span className="bg-white px-2 text-slate-500 dark:bg-slate-900">Or continue with</span>
         </div>
       </div>
 
@@ -178,7 +184,7 @@ function LoginComponent() {
         Google
       </Button>
 
-      <p className="text-center text-sm text-slate-500 dark:text-slate-400">
+      <p className="text-center text-sm text-muted-foreground">
         Don't have an account?{" "}
         <Link to="/auth/register" className="font-medium text-primary hover:underline">
           Sign up

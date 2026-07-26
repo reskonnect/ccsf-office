@@ -6,13 +6,18 @@ Last verified: 2026-07-26
 
 - Source repository: `reskonnect/ccsf-office`
 - Production branch: `main`
-- Production commit before Phase 0: `7417834652de380100f24a93ac78f48f8787f89b`
+- Phase 0 production merge: `8b5815d`
 - Vercel project: `ccsf-office`
 - Supabase project: `ydgsmnzcwkrlghlhtpgq`
 - Supabase health: `ACTIVE_HEALTHY`
 
 Phase 0 is deliberately code-independent. It hardens the existing Supabase
 project and adds delivery controls without changing the application runtime.
+
+Phase 1 implementation is complete locally on
+`agent/phase-1-institutional-shell` and is ready for its single preview
+checkpoint. Its working brand, role vocabulary, navigation model, and
+authentication decisions are recorded in `docs/BRAND_AND_ACCESS.md`.
 
 ## Supabase capacity snapshot
 
@@ -54,10 +59,19 @@ signed or public Storage URLs instead of proxying file bodies through Vercel.
   work. They are not evidence that Phase 0 failed.
 - Newly added indexes can appear unused while the pilot dataset and traffic are
   small. Do not remove them solely because the unused-index advisor lists them.
-- Repository-wide lint currently fails on the pre-existing formatting baseline
-  (primarily line endings and Prettier differences across 33 files), plus a
-  small number of older TypeScript/React rules. Phase 1 must clean that baseline
-  in a dedicated checkpoint before full lint becomes a required CI gate.
+- Formal CCSF/TUT logo files and institutional brand approval remain external
+  dependencies. Phase 1 therefore uses a provisional text-only mark and records
+  the approval boundary explicitly.
+
+## Phase 1 local verification
+
+- Repository-wide lint passes with no warnings.
+- Six focused password-policy and workspace-permission tests pass.
+- The production client, server-rendered application, and Cloudflare-module
+  server output build successfully.
+- The public shell and registration flow render successfully in the in-app
+  browser with no console errors.
+- No Supabase migration or production deployment is required for Phase 1.
 
 ## Current delivery policy
 

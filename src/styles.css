@@ -59,6 +59,10 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-institution-red: var(--institution-red);
+  --color-institution-blue: var(--institution-blue);
+  --color-institution-gold: var(--institution-gold);
+  --color-institution-navy: var(--institution-navy);
 }
 
 :root {
@@ -69,44 +73,52 @@
   --card-foreground: oklch(0.145 0.021 260.031);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0.021 260.031);
-  --primary: oklch(0.25 0.04 260);
+  --institution-red: oklch(0.6117 0.2474 23.93);
+  --institution-blue: oklch(0.4836 0.1937 259.66);
+  --institution-gold: oklch(0.8179 0.1705 77.95);
+  --institution-navy: oklch(0.3594 0.1206 255.53);
+  --primary: oklch(0.5304 0.2074 22.32);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.25 0.04 260);
+  --secondary: oklch(0.9589 0.0195 260.17);
+  --secondary-foreground: oklch(0.3594 0.1206 255.53);
   --muted: oklch(0.967 0.001 286.375);
   --muted-foreground: oklch(0.551 0.027 264.364);
-  --accent: oklch(0.92 0.05 210);
-  --accent-foreground: oklch(0.25 0.04 260);
+  --accent: oklch(0.9589 0.0195 260.17);
+  --accent-foreground: oklch(0.3594 0.1206 255.53);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
   --success: oklch(0.627 0.194 149.214);
   --warning: oklch(0.769 0.188 70.08);
   --border: oklch(0.92 0.004 286.32);
   --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.25 0.04 260);
-  --chart-1: oklch(0.25 0.04 260);
-  --chart-2: oklch(0.5 0.15 210);
+  --ring: oklch(0.5304 0.2074 22.32);
+  --chart-1: oklch(0.5304 0.2074 22.32);
+  --chart-2: oklch(0.4836 0.1937 259.66);
   --chart-3: oklch(0.627 0.194 149.214);
   --chart-4: oklch(0.769 0.188 70.08);
   --chart-5: oklch(0.577 0.245 27.325);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0.021 260.031);
-  --sidebar-primary: oklch(0.25 0.04 260);
+  --sidebar-primary: oklch(0.5304 0.2074 22.32);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.967 0.001 286.375);
   --sidebar-accent-foreground: oklch(0.25 0.04 260);
   --sidebar-border: oklch(0.92 0.004 286.32);
-  --sidebar-ring: oklch(0.25 0.04 260);
+  --sidebar-ring: oklch(0.5304 0.2074 22.32);
 }
 
 .dark {
+  --institution-red: oklch(0.7051 0.1885 16.45);
+  --institution-blue: oklch(0.66 0.15 255);
+  --institution-gold: oklch(0.8179 0.1705 77.95);
+  --institution-navy: oklch(0.24 0.075 255.53);
   --background: oklch(0.145 0.021 260.031);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.145 0.021 260.031);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.145 0.021 260.031);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.45 0.1 260);
+  --primary: oklch(0.5304 0.2074 22.32);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.25 0.04 260);
   --secondary-foreground: oklch(0.985 0 0);
@@ -120,20 +132,20 @@
   --warning: oklch(0.4 0.12 70);
   --border: oklch(0.25 0.04 260);
   --input: oklch(0.25 0.04 260);
-  --ring: oklch(0.45 0.1 260);
-  --chart-1: oklch(0.45 0.1 260);
-  --chart-2: oklch(0.3 0.08 210);
+  --ring: oklch(0.7051 0.1885 16.45);
+  --chart-1: oklch(0.7051 0.1885 16.45);
+  --chart-2: oklch(0.66 0.15 255);
   --chart-3: oklch(0.35 0.1 150);
   --chart-4: oklch(0.4 0.12 70);
   --chart-5: oklch(0.396 0.141 25.723);
   --sidebar: oklch(0.18 0.03 260);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.45 0.1 260);
+  --sidebar-primary: oklch(0.7051 0.1885 16.45);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.25 0.04 260);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(0.25 0.04 260);
-  --sidebar-ring: oklch(0.45 0.1 260);
+  --sidebar-ring: oklch(0.7051 0.1885 16.45);
 }
 
 @layer base {
@@ -144,6 +156,6 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    font-family: 'Inter', sans-serif;
+    font-family: Arial, "Helvetica Neue", sans-serif;
   }
 }
