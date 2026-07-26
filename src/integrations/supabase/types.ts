@@ -524,31 +524,46 @@ export type Database = {
       }
       document_versions: {
         Row: {
+          change_summary: string | null
+          content: Json | null
           created_at: string
           created_by: string | null
           document_id: string
           file_url: string
           id: string
+          label: string | null
+          letterhead_id: string | null
           storage_path: string | null
           version_number: number
+          word_count: number | null
         }
         Insert: {
+          change_summary?: string | null
+          content?: Json | null
           created_at?: string
           created_by?: string | null
           document_id: string
           file_url: string
           id?: string
+          label?: string | null
+          letterhead_id?: string | null
           storage_path?: string | null
           version_number: number
+          word_count?: number | null
         }
         Update: {
+          change_summary?: string | null
+          content?: Json | null
           created_at?: string
           created_by?: string | null
           document_id?: string
           file_url?: string
           id?: string
+          label?: string | null
+          letterhead_id?: string | null
           storage_path?: string | null
           version_number?: number
+          word_count?: number | null
         }
         Relationships: [
           {
@@ -562,6 +577,7 @@ export type Database = {
       }
       documents: {
         Row: {
+          content: Json | null
           created_at: string
           created_by: string
           current_file_url: string | null
@@ -570,14 +586,18 @@ export type Database = {
           file_size: number | null
           file_type: string | null
           id: string
+          letterhead_id: string | null
           original_file_url: string | null
           page_count: number | null
           storage_path: string | null
+          template_id: string | null
           title: string
           updated_at: string
+          word_count: number | null
           workspace_id: string
         }
         Insert: {
+          content?: Json | null
           created_at?: string
           created_by: string
           current_file_url?: string | null
@@ -586,14 +606,18 @@ export type Database = {
           file_size?: number | null
           file_type?: string | null
           id?: string
+          letterhead_id?: string | null
           original_file_url?: string | null
           page_count?: number | null
           storage_path?: string | null
+          template_id?: string | null
           title: string
           updated_at?: string
+          word_count?: number | null
           workspace_id: string
         }
         Update: {
+          content?: Json | null
           created_at?: string
           created_by?: string
           current_file_url?: string | null
@@ -602,11 +626,14 @@ export type Database = {
           file_size?: number | null
           file_type?: string | null
           id?: string
+          letterhead_id?: string | null
           original_file_url?: string | null
           page_count?: number | null
           storage_path?: string | null
+          template_id?: string | null
           title?: string
           updated_at?: string
+          word_count?: number | null
           workspace_id?: string
         }
         Relationships: [

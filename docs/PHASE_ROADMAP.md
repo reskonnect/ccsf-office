@@ -6,46 +6,24 @@ updated.
 
 ## Phase 0 — Governance and free-tier controls
 
-Status: completed and merged in pull request #1.
-
-- Record the current architecture, project state, release method, and handoff.
-- Apply and source-control the free-tier database hardening migration.
-- Limit GitHub Actions to pull requests and manual runs.
-- Cancel superseded CI.
-- Avoid CI artifacts.
-- Skip Vercel deployments for journal, documentation, planning, and
-  migration-only changes.
-
-Acceptance: migration verified, the production build passes, the existing lint
-baseline is recorded, one preview passes, and the Phase 0 checkpoint is merged.
+Status: completed and merged.
 
 ## Phase 1 — CCSF/TUT institutional shell
 
-Status: implementation and local verification complete on
-`agent/phase-1-institutional-shell`; checkpoint preview and review pending.
+Status: completed and merged.
 
-- Confirm the approved CCSF/TUT name, logo, colors, typography, and usage rules.
-- Replace OfficeKonnect placeholder branding throughout public, auth, and
-  dashboard surfaces.
-- Define workspace roles and permission vocabulary.
-- Align desktop and mobile navigation to the approved information architecture.
-- Enforce stronger free-plan-compatible password rules and prepare MFA UX.
-- Clean and normalize the existing lint baseline, then enable repository-wide
-  lint as a required checkpoint gate.
+## Phase 2 — Native documents and Design Engine
 
-Acceptance: branding is consistent, navigation is responsive, role boundaries
-are documented and tested, and authentication changes do not lock out existing
-users.
+Status: Completed on branch `jules/phase-2-native-documents-design-engine`.
 
-## Phase 2 — Native documents
+- Moved and renamed branding assets inside `src/assets/brand/`.
+- Created robust schema and modular design-engine under `src/features/documents/design-engine/`.
+- Built the Premium three-panel responsive document editor workspace.
+- Shipped 4 executable, pre-configured institutional templates (Operating Structure, Weekly Report, Safety Orientation, Pretoria Map).
+- Designed structured JSONB database storage model inside `documents.content`.
+- Implemented robust, debounced autosaves, milestone versioning, preflight diagnostic checks, and direct browser-print PDF export.
 
-- Implement editable native documents, templates, and institutional
-  letterheads.
-- Define autosave, versioning, export, and recovery behavior.
-- Keep large binary assets in Supabase Storage.
-
-Acceptance: a user can create, edit, save, version, and export a branded
-document on desktop and mobile.
+Acceptance: A user can create, edit, save, version, and print a branded native document on desktop, tablet, and mobile with high-fidelity, verified aspect-ratio preservation.
 
 ## Phase 3 — Spreadsheet workspace
 

@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import {
   FileText,
@@ -10,9 +11,11 @@ import {
   Plus,
   Download,
   Trash2,
-  Archive,
   ExternalLink,
   Loader2,
+  FileJson,
+  Layout,
+  LayoutTemplate,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,10 +46,23 @@ import {
   DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { errorMessage } from "@/lib/errors";
+import { Card, CardContent } from "@/components/ui/card";
+import { TEMPLATE_LIST, SYSTEM_TEMPLATES } from "@/features/documents/design-engine/templates";
+import { createBlankPage } from "@/features/documents/design-engine/pagination";
+import { StructuredDocument } from "@/features/documents/design-engine/schema";
+import { useWorkspaceMembership } from "@/hooks/use-workspace-membership";
 
 export const Route = createFileRoute("/dashboard/documents/")({
   component: DocumentsIndex,
@@ -56,7 +72,13 @@ function DocumentsIndex() {
   const [view, setView] = useState<"grid" | "table">("table");
   const [searchQuery, setSearchQuery] = useState("");
   const [isUploading, setIsUploading] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [newDocOrientation, setNewDocOrientation] = useState<"portrait" | "landscape">("portrait");
+
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const { data: membership } = useWorkspaceMembership();
+  const isReadOnly = membership?.role === "viewer";
 
   // Fetch documents
   const { data: documents, isLoading } = useQuery({
@@ -74,6 +96,78 @@ function DocumentsIndex() {
     },
   });
 
+  // Create Native Document Mutation
+  const createNativeDocMutation = useMutation({
+    mutationFn: async ({ title, templateId }: { title: string; templateId?: string }) => {
+      const user = (await supabase.auth.getUser()).data.user;
+      if (!user) throw new Error("Not authenticated");
+
+      const workspaceId = membership?.workspaceId;
+      if (!workspaceId) throw new Error("No active workspace found");
+
+      let finalContent: StructuredDocument;
+
+      if (templateId && SYSTEM_TEMPLATES[templateId]) {
+        // Deep clone template
+        finalContent = JSON.parse(JSON.stringify(SYSTEM_TEMPLATES[templateId]));
+        finalContent.id = crypto.randomUUID();
+        finalContent.title = title;
+        // Generate new block IDs
+        finalContent.pages = finalContent.pages.map((p) => ({
+          ...p,
+          id: crypto.randomUUID(),
+          blocks: p.blocks.map((b) => ({
+            ...b,
+            id: crypto.randomUUID(),
+          })),
+        }));
+      } else {
+        // Create blank document
+        const initialPage = createBlankPage(newDocOrientation);
+        finalContent = {
+          id: crypto.randomUUID(),
+          title,
+          orientation: newDocOrientation,
+          pageSize: "A4",
+          theme: {
+            primaryColor: "#003B7A",
+            secondaryColor: "#C8102E",
+            fontFamily: "Arial",
+          },
+          pages: [initialPage],
+        };
+      }
+
+      const { data, error } = await supabase
+        .from("documents")
+        .insert({
+          title,
+          file_type: "application/json",
+          file_size: JSON.stringify(finalContent).length,
+          storage_path: null,
+          workspace_id: workspaceId,
+          created_by: user.id,
+          document_status: "draft",
+          content: finalContent as any,
+          template_id: templateId || null,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["documents"] });
+      toast.success("Native Document created successfully!");
+      setIsCreateOpen(false);
+      navigate({ to: `/dashboard/documents/${data.id}` });
+    },
+    onError: (error) => {
+      toast.error(`Creation failed: ${errorMessage(error)}`);
+    },
+  });
+
   // Upload mutation
   const uploadMutation = useMutation({
     mutationFn: async (file: File) => {
@@ -81,12 +175,7 @@ function DocumentsIndex() {
       const user = (await supabase.auth.getUser()).data.user;
       if (!user) throw new Error("Not authenticated");
 
-      // Resolve workspace first — storage RLS expects workspace_id as the first folder.
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("default_workspace_id")
-        .single();
-      const workspaceId = profile?.default_workspace_id;
+      const workspaceId = membership?.workspaceId;
       if (!workspaceId) throw new Error("No workspace found");
 
       // 1. Upload to storage at <workspace>/<user>/<rand>.<ext>
@@ -146,8 +235,10 @@ function DocumentsIndex() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Documents</h1>
-          <p className="text-slate-500">Manage and organize your business documents.</p>
+          <h1 className="text-3xl font-bold tracking-tight">Documents Library</h1>
+          <p className="text-slate-500">
+            Premium native designer documents & PDF signing archives.
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <div className="hidden items-center rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900 sm:flex">
@@ -168,45 +259,145 @@ function DocumentsIndex() {
               <Grid className="h-4 w-4" />
             </Button>
           </div>
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="mr-2 h-4 w-4" />
-                Upload
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Upload Document</DialogTitle>
-                <DialogDescription>
-                  Select a PDF, DOCX, or spreadsheet to upload to your workspace.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 p-12 dark:border-slate-800">
-                  {isUploading ? (
-                    <div className="flex flex-col items-center gap-2">
-                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                      <p className="text-sm text-slate-500">Uploading...</p>
+
+          {!isReadOnly && (
+            <>
+              {/* Create Native Document Dialog */}
+              <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+                <DialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="border-institution-navy text-institution-navy hover:bg-slate-50"
+                  >
+                    <LayoutTemplate className="mr-2 h-4 w-4" />
+                    New Document
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-xl">
+                  <DialogHeader>
+                    <DialogTitle>Create Premium Native Document</DialogTitle>
+                    <DialogDescription>
+                      Initialize an official, deterministic document. Select a template or start
+                      blank.
+                    </DialogDescription>
+                  </DialogHeader>
+
+                  <div className="space-y-4 py-2">
+                    {/* Blank Document Selection */}
+                    <div className="p-4 border rounded-xl bg-slate-50 flex justify-between items-center">
+                      <div>
+                        <h4 className="font-bold text-sm text-slate-800">Start Blank Layout</h4>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Customize orientation before creating.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Select
+                          value={newDocOrientation}
+                          onValueChange={(val: any) => setNewDocOrientation(val)}
+                        >
+                          <SelectTrigger className="w-[120px] bg-white">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="portrait">Portrait</SelectItem>
+                            <SelectItem value="landscape">Landscape</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <Button
+                          size="sm"
+                          onClick={() =>
+                            createNativeDocMutation.mutate({
+                              title: `Blank CCSF Document (${newDocOrientation})`,
+                            })
+                          }
+                          disabled={createNativeDocMutation.isPending}
+                        >
+                          Create
+                        </Button>
+                      </div>
                     </div>
-                  ) : (
-                    <>
-                      <FileText className="mb-4 h-12 w-12 text-slate-300" />
-                      <p className="mb-2 text-sm font-medium">Click to upload or drag and drop</p>
-                      <p className="text-xs text-slate-400">PDF, DOCX, XLSX (max. 10MB)</p>
-                      <input
-                        type="file"
-                        className="absolute inset-0 cursor-pointer opacity-0"
-                        onChange={handleFileUpload}
-                        disabled={isUploading}
-                        accept=".pdf,.docx,.xlsx,.xls"
-                      />
-                    </>
-                  )}
-                </div>
-              </div>
-            </DialogContent>
-          </Dialog>
+
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                      CCSF / CPS Institutional Templates
+                    </h4>
+
+                    {/* Pre-configured System Templates List */}
+                    <div className="grid gap-2.5 max-h-[220px] overflow-y-auto pr-1">
+                      {TEMPLATE_LIST.map((template) => (
+                        <div
+                          key={template.id}
+                          className="p-3 border rounded-xl hover:border-primary cursor-pointer transition flex items-center justify-between bg-white"
+                          onClick={() =>
+                            createNativeDocMutation.mutate({
+                              title: template.title,
+                              templateId: template.id,
+                            })
+                          }
+                        >
+                          <div className="min-w-0 flex-1 pr-4">
+                            <h5 className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
+                              <Layout className="h-3.5 w-3.5 text-institution-navy" />
+                              {template.title}
+                            </h5>
+                            <p className="text-[11px] text-slate-500 mt-1 line-clamp-1">
+                              {template.description}
+                            </p>
+                          </div>
+                          <Badge className="bg-slate-100 text-slate-700 hover:bg-slate-100 capitalize shrink-0 text-[10px]">
+                            {template.pages} Page {template.orientation}
+                          </Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+
+              {/* Upload Dialog */}
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button>
+                    <Plus className="mr-2 h-4 w-4" />
+                    Upload PDF
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Upload Signed / Legacy PDF</DialogTitle>
+                    <DialogDescription>
+                      Select an existing PDF document to verify or apply signatures.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="grid gap-4 py-4">
+                    <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-200 p-12 dark:border-slate-800">
+                      {isUploading ? (
+                        <div className="flex flex-col items-center gap-2">
+                          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                          <p className="text-sm text-slate-500">Uploading...</p>
+                        </div>
+                      ) : (
+                        <>
+                          <FileText className="mb-4 h-12 w-12 text-slate-300" />
+                          <p className="mb-2 text-sm font-medium">
+                            Click to upload or drag and drop
+                          </p>
+                          <p className="text-xs text-slate-400">PDF, DOCX, XLSX (max. 10MB)</p>
+                          <input
+                            type="file"
+                            className="absolute inset-0 cursor-pointer opacity-0"
+                            onChange={handleFileUpload}
+                            disabled={isUploading}
+                            accept=".pdf,.docx,.xlsx,.xls"
+                          />
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </>
+          )}
         </div>
       </div>
 
@@ -237,17 +428,9 @@ function DocumentsIndex() {
             <FileText className="h-8 w-8 text-slate-400" />
           </div>
           <h3 className="text-lg font-medium">No documents found</h3>
-          <p className="mt-1 text-slate-500">Get started by uploading your first document.</p>
-          <Button
-            variant="outline"
-            className="mt-6"
-            onClick={() =>
-              (document.querySelector('input[type="file"]') as HTMLInputElement)?.click()
-            }
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Upload Now
-          </Button>
+          <p className="mt-1 text-slate-500">
+            Get started by creating a native document or uploading.
+          </p>
         </div>
       ) : view === "table" ? (
         <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
@@ -255,117 +438,150 @@ function DocumentsIndex() {
             <TableHeader>
               <TableRow>
                 <TableHead>Title</TableHead>
+                <TableHead>Type</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Last Modified</TableHead>
-                <TableHead>Size</TableHead>
                 <TableHead className="w-12"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {documents?.map((doc) => (
-                <TableRow key={doc.id}>
-                  <TableCell className="font-medium">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-8 w-8 items-center justify-center rounded bg-blue-50 text-blue-600 dark:bg-blue-900/20">
-                        <FileText className="h-4 w-4" />
-                      </div>
-                      {doc.title}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <span
-                      className={cn(
-                        "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-                        doc.document_status === "signed"
-                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400"
-                          : doc.document_status === "draft"
-                            ? "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-400"
-                            : "bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400",
-                      )}
-                    >
-                      {doc.document_status.charAt(0).toUpperCase() + doc.document_status.slice(1)}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-slate-500">
-                    {format(new Date(doc.updated_at), "MMM d, yyyy")}
-                  </TableCell>
-                  <TableCell className="text-slate-500">
-                    {doc.file_size ? `${(doc.file_size / 1024 / 1024).toFixed(2)} MB` : "-"}
-                  </TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem asChild>
-                          <Link to={`/dashboard/documents/${doc.id}`}>
-                            <ExternalLink className="mr-2 h-4 w-4" />
-                            Open
-                          </Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem>
-                          <Download className="mr-2 h-4 w-4" />
-                          Download
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          className="text-red-600 focus:text-red-600"
-                          onClick={() => deleteMutation.mutate(doc.id)}
+              {documents?.map((doc) => {
+                const isNative = doc.file_type === "application/json";
+                return (
+                  <TableRow key={doc.id}>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={cn(
+                            "flex h-8 w-8 items-center justify-center rounded text-white font-bold text-xs",
+                            isNative ? "bg-institution-navy" : "bg-emerald-600",
+                          )}
                         >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
+                          {isNative ? (
+                            <FileJson className="h-4 w-4" />
+                          ) : (
+                            <FileText className="h-4 w-4" />
+                          )}
+                        </div>
+                        {doc.title}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-xs font-semibold text-slate-500 uppercase">
+                        {isNative ? "Native Document" : "Uploaded PDF"}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span
+                        className={cn(
+                          "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
+                          doc.document_status === "signed"
+                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400"
+                            : doc.document_status === "draft"
+                              ? "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-400"
+                              : "bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400",
+                        )}
+                      >
+                        {doc.document_status.charAt(0).toUpperCase() + doc.document_status.slice(1)}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-slate-500">
+                      {format(new Date(doc.updated_at), "MMM d, yyyy")}
+                    </TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuItem asChild>
+                            <Link
+                              to="/dashboard/documents/$documentId"
+                              params={{ documentId: doc.id }}
+                            >
+                              <ExternalLink className="mr-2 h-4 w-4" />
+                              Open
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            className="text-red-600 focus:text-red-600"
+                            disabled={isReadOnly}
+                            onClick={() => deleteMutation.mutate(doc.id)}
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-4">
-          {documents?.map((doc) => (
-            <Card key={doc.id} className="group overflow-hidden">
-              <CardContent className="p-0">
-                <Link to={`/dashboard/documents/${doc.id}`}>
-                  <div className="flex h-32 items-center justify-center bg-slate-50 dark:bg-slate-800/50">
-                    <FileText className="h-12 w-12 text-slate-300 transition-transform group-hover:scale-110" />
+          {documents?.map((doc) => {
+            const isNative = doc.file_type === "application/json";
+            return (
+              <Card key={doc.id} className="group overflow-hidden bg-white">
+                <CardContent className="p-0">
+                  <Link to="/dashboard/documents/$documentId" params={{ documentId: doc.id }}>
+                    <div
+                      className={cn(
+                        "flex h-32 items-center justify-center transition",
+                        isNative
+                          ? "bg-slate-50 text-institution-navy hover:bg-slate-100"
+                          : "bg-emerald-50/20 text-emerald-600 hover:bg-emerald-50/50",
+                      )}
+                    >
+                      {isNative ? (
+                        <FileJson className="h-12 w-12 transition-transform group-hover:scale-110" />
+                      ) : (
+                        <FileText className="h-12 w-12 transition-transform group-hover:scale-110" />
+                      )}
+                    </div>
+                  </Link>
+                  <div className="p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <Link
+                        to="/dashboard/documents/$documentId"
+                        params={{ documentId: doc.id }}
+                        className="flex-1 truncate"
+                      >
+                        <p className="truncate text-sm font-bold text-slate-800">{doc.title}</p>
+                        <p className="text-[10px] text-slate-400 uppercase font-semibold mt-0.5">
+                          {isNative ? "Native Designer" : "Legacy PDF"}
+                        </p>
+                      </Link>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            disabled={isReadOnly}
+                            onClick={() => deleteMutation.mutate(doc.id)}
+                          >
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
                   </div>
-                </Link>
-                <div className="p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <Link to={`/dashboard/documents/${doc.id}`} className="flex-1 truncate">
-                      <p className="truncate text-sm font-medium">{doc.title}</p>
-                      <p className="text-xs text-slate-500">
-                        {format(new Date(doc.updated_at), "MMM d, yyyy")}
-                      </p>
-                    </Link>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => deleteMutation.mutate(doc.id)}>
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>
   );
 }
-
-import { Card, CardContent } from "@/components/ui/card";

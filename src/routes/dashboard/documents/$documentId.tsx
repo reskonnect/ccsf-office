@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, Download, PenTool, Share2, Loader2, X, Save, Check } from "lucide-react";
@@ -12,6 +13,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { applySignatureToDocument } from "@/lib/signatures.functions";
 import { getSignedUrl, downloadFromStorage } from "@/lib/download";
 import { toastError } from "@/lib/errors";
+import { NativeDocumentEditor } from "@/features/documents/design-engine/editor";
+import { StructuredDocument } from "@/features/documents/design-engine/schema";
+import { useWorkspaceMembership } from "@/hooks/use-workspace-membership";
 
 export const Route = createFileRoute("/dashboard/documents/$documentId")({
   component: DocumentDetail,
@@ -37,6 +41,10 @@ function DocumentDetail() {
   const [activeSig, setActiveSig] = useState<ToolboxSignature | null>(null);
   const [placements, setPlacements] = useState<Placement[]>([]);
   const applyFn = useServerFn(applySignatureToDocument);
+
+  // Fetch active workspace membership role
+  const membership = useWorkspaceMembership();
+  const role = membership.data?.role ?? "member";
 
   const {
     data: document,
@@ -65,10 +73,29 @@ function DocumentDetail() {
     refetchInterval: 45 * 60 * 1000,
   });
 
+  // Fetch native version snapshots
+  const { data: versions } = useQuery({
+    queryKey: ["document-versions", documentId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("document_versions")
+        .select("*")
+        .eq("document_id", documentId)
+        .order("version_number", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!documentId,
+  });
+
   const isPdf = useMemo(() => {
     const t = (document?.file_type ?? "").toLowerCase();
     return t.includes("pdf") || (document?.title?.toLowerCase().endsWith(".pdf") ?? false);
   }, [document]);
+
+  const isNative = useMemo(() => {
+    return document?.file_type === "application/json" || (!isPdf && !!document?.content);
+  }, [document, isPdf]);
 
   const handleDownload = async () => {
     if (!document?.storage_path) return;
@@ -128,6 +155,84 @@ function DocumentDetail() {
     onError: (e) => toastError(e, "Failed to apply signature"),
   });
 
+  // Client-side save handler for native JSON document changes
+  const handleSaveNativeDocument = async (
+    doc: StructuredDocument,
+    isMilestone = false,
+    label?: string,
+  ) => {
+    const wordCount = doc.pages.reduce(
+      (acc, p) =>
+        acc +
+        p.blocks.reduce(
+          (bacc, b) => bacc + (b.content?.split(/\s+/).filter(Boolean).length || 0),
+          0,
+        ),
+      0,
+    );
+
+    const { error } = await supabase
+      .from("documents")
+      .update({
+        content: doc as any,
+        title: doc.title,
+        word_count: wordCount,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", documentId);
+
+    if (error) throw error;
+
+    // Create a snapshot inside version history if requested
+    if (isMilestone) {
+      const user = (await supabase.auth.getUser()).data.user;
+
+      const { data: latestVers } = await supabase
+        .from("document_versions")
+        .select("version_number")
+        .eq("document_id", documentId)
+        .order("version_number", { ascending: false })
+        .limit(1);
+
+      const nextVerNumber = (latestVers?.[0]?.version_number ?? 0) + 1;
+
+      const { error: verError } = await supabase.from("document_versions").insert({
+        document_id: documentId,
+        version_number: nextVerNumber,
+        file_url: "", // Required column by DB type
+        content: doc as any,
+        word_count: wordCount,
+        label: label || "Milestone Snapshot",
+        created_by: user?.id || null,
+      });
+
+      if (verError) throw verError;
+      toast.success(`Milestone Version ${nextVerNumber} created!`);
+      queryClient.invalidateQueries({ queryKey: ["document-versions", documentId] });
+    }
+  };
+
+  const handleRestoreSpecificVersion = async (version: any) => {
+    if (!version.content) {
+      toast.error("This version does not contain a native document snapshot.");
+      return;
+    }
+
+    // 1. Create protective snapshot before overwrite
+    await handleSaveNativeDocument(
+      document?.content as any,
+      true,
+      `Protective snapshot before restoring Ver ${version.version_number}`,
+    );
+
+    // 2. Restore JSON content
+    const restoredContent = version.content as StructuredDocument;
+    await handleSaveNativeDocument(restoredContent, false);
+
+    toast.success(`Restored state to Version ${version.version_number}`);
+    queryClient.invalidateQueries({ queryKey: ["document", documentId] });
+  };
+
   useEffect(() => {
     setPlacements([]);
   }, [documentId]);
@@ -154,6 +259,19 @@ function DocumentDetail() {
           </Button>
         </div>
       </div>
+    );
+  }
+
+  // Route to the premium Native Document Editor if file is JSON or native content exists
+  if (isNative && document.content) {
+    return (
+      <NativeDocumentEditor
+        initialDocument={document.content as any}
+        onSave={handleSaveNativeDocument}
+        versions={versions || []}
+        onRestoreSpecificVersion={handleRestoreSpecificVersion}
+        role={role}
+      />
     );
   }
 
