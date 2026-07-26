@@ -14,12 +14,7 @@ export interface RecipientInput {
 export const createSigningRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (d: {
-      documentId: string;
-      title: string;
-      message?: string;
-      recipients: RecipientInput[];
-    }) => d,
+    (d: { documentId: string; title: string; message?: string; recipients: RecipientInput[] }) => d,
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;

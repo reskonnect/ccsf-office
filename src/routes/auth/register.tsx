@@ -16,11 +16,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
+import { PasswordRequirements } from "@/components/security/password-requirements";
+import { strongPasswordSchema } from "@/lib/password-policy";
 
 const registerSchema = z.object({
   fullName: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Invalid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  password: strongPasswordSchema,
 });
 
 type RegisterFormValues = z.infer<typeof registerSchema>;
@@ -69,10 +71,8 @@ function RegisterComponent() {
   return (
     <div className="space-y-6">
       <div className="space-y-2 text-center">
-        <h2 className="text-2xl font-bold">Create Account</h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Get started with OfficeKonnect today
-        </p>
+        <h2 className="text-2xl font-bold">Create an account</h2>
+        <p className="text-sm text-muted-foreground">Join the CCSF operational workspace</p>
       </div>
 
       <Form {...form}>
@@ -84,7 +84,7 @@ function RegisterComponent() {
               <FormItem>
                 <FormLabel>Full Name</FormLabel>
                 <FormControl>
-                  <Input placeholder="John Doe" {...field} />
+                  <Input autoComplete="name" placeholder="Full name" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -97,7 +97,12 @@ function RegisterComponent() {
               <FormItem>
                 <FormLabel>Email</FormLabel>
                 <FormControl>
-                  <Input placeholder="name@company.com" {...field} />
+                  <Input
+                    type="email"
+                    autoComplete="email"
+                    placeholder="name@tut.ac.za"
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -110,8 +115,14 @@ function RegisterComponent() {
               <FormItem>
                 <FormLabel>Password</FormLabel>
                 <FormControl>
-                  <Input type="password" placeholder="••••••••" {...field} />
+                  <Input
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="Create a secure passphrase"
+                    {...field}
+                  />
                 </FormControl>
+                <PasswordRequirements password={field.value} />
                 <FormMessage />
               </FormItem>
             )}
@@ -123,13 +134,13 @@ function RegisterComponent() {
                 Creating account...
               </>
             ) : (
-              "Sign Up"
+              "Create account"
             )}
           </Button>
         </form>
       </Form>
 
-      <p className="text-center text-sm text-slate-500 dark:text-slate-400">
+      <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}
         <Link to="/auth/login" className="font-medium text-primary hover:underline">
           Sign in

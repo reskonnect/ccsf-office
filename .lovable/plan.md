@@ -1,4 +1,3 @@
-
 # SignKonnect Document Engine — Phased Rebuild
 
 We'll rebuild the document pipeline in **5 phases**, shipping a working, testable slice at the end of each. Original PDFs stay immutable; everything is done as an overlay that's flattened on export (industry-standard, matches DocuSign/Adobe Sign).
@@ -10,6 +9,7 @@ We'll rebuild the document pipeline in **5 phases**, shipping a working, testabl
 Goal: opening any uploaded PDF Just Works, and signing works end-to-end.
 
 **Viewer rebuild** (`src/components/document/pdf-workspace.tsx`, replaces `pdf-viewer.tsx`)
+
 - Render ALL pages in a scrollable canvas (not one page at a time) — this is why signing feels broken today.
 - Left rail: page thumbnails (click to jump, active highlight).
 - Top toolbar: zoom in/out + % input, fit-width, fit-page, rotate page, fullscreen, page number jump, text search.
@@ -18,11 +18,13 @@ Goal: opening any uploaded PDF Just Works, and signing works end-to-end.
 - Refresh signed URL automatically when it nears expiry.
 
 **Upload → preview reliability**
+
 - Fix upload to always set correct `contentType` (many current uploads store as `application/octet-stream`, which is why previews fail).
 - Backfill server fn to re-stamp `file_type` from actual file MIME on the row.
 - Verify storage RLS path convention (`{workspace_id}/{user_id}/...`) is used everywhere.
 
 **Signing UX rewrite** (Adobe Sign / DocuSign style, no popup)
+
 - "Sign" button opens the right-side Signature Toolbox (already scaffolded, cleaned up).
 - Pick saved signature OR draw/type a new one inline.
 - Cursor attaches to a ghost signature; click anywhere on any page to drop it.
@@ -30,11 +32,13 @@ Goal: opening any uploaded PDF Just Works, and signing works end-to-end.
 - "Confirm & Save" flattens the placements into a new PDF version via `signature_apply` job (pdf-lib on the worker), stores as a new `document_versions` row, and updates status. Download returns the flattened PDF.
 
 **Voice notes fix** (small, since it's blocking users today)
+
 - Refresh signed URL before each playback so audio actually plays after recording.
 - Retry transcription button wired to `enqueueTranscribe`.
 - Verify MediaRecorder MIME is one Whisper accepts (`audio/webm;codecs=opus` → uploaded as `.webm`).
 
 **Backend verification pass**
+
 - Confirm buckets: `documents`, `document-versions`, `voice-notes`, `signatures` exist with correct public/private flags and RLS.
 - Confirm `signature_apply` worker handler flattens and writes a new version.
 - Confirm `pg_cron` job is hitting the correct env URL.

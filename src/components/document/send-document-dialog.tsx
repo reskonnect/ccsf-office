@@ -31,7 +31,13 @@ interface Props {
   onSent?: () => void;
 }
 
-export function SendDocumentDialog({ open, onOpenChange, documentId, defaultTitle, onSent }: Props) {
+export function SendDocumentDialog({
+  open,
+  onOpenChange,
+  documentId,
+  defaultTitle,
+  onSent,
+}: Props) {
   const [title, setTitle] = useState(defaultTitle);
   const [message, setMessage] = useState("");
   const [recipients, setRecipients] = useState<Recipient[]>([{ email: "", fullName: "" }]);
@@ -72,7 +78,8 @@ export function SendDocumentDialog({ open, onOpenChange, documentId, defaultTitl
         <DialogHeader>
           <DialogTitle>Send for signature</DialogTitle>
           <DialogDescription>
-            Recipients get an email with a secure link to sign. Guest recipients don't need an account.
+            Recipients get an email with a secure link to sign. Guest recipients don't need an
+            account.
           </DialogDescription>
         </DialogHeader>
 
