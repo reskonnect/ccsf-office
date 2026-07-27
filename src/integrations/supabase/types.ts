@@ -524,43 +524,55 @@ export type Database = {
       }
       document_versions: {
         Row: {
+          calculation_version: number | null
+          cell_count: number | null
           change_summary: string | null
           content: Json | null
           created_at: string
           created_by: string | null
           document_id: string
           file_url: string
+          formula_count: number | null
           id: string
           label: string | null
           letterhead_id: string | null
+          sheet_count: number | null
           storage_path: string | null
           version_number: number
           word_count: number | null
         }
         Insert: {
+          calculation_version?: number | null
+          cell_count?: number | null
           change_summary?: string | null
           content?: Json | null
           created_at?: string
           created_by?: string | null
           document_id: string
           file_url: string
+          formula_count?: number | null
           id?: string
           label?: string | null
           letterhead_id?: string | null
+          sheet_count?: number | null
           storage_path?: string | null
           version_number: number
           word_count?: number | null
         }
         Update: {
+          calculation_version?: number | null
+          cell_count?: number | null
           change_summary?: string | null
           content?: Json | null
           created_at?: string
           created_by?: string | null
           document_id?: string
           file_url?: string
+          formula_count?: number | null
           id?: string
           label?: string | null
           letterhead_id?: string | null
+          sheet_count?: number | null
           storage_path?: string | null
           version_number?: number
           word_count?: number | null
@@ -575,20 +587,75 @@ export type Database = {
           },
         ]
       }
+      document_templates: {
+        Row: {
+          content: Json
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          is_system: boolean | null
+          template_kind: string | null
+          title: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          content?: Json
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_system?: boolean | null
+          template_kind?: string | null
+          title: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          content?: Json
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_system?: boolean | null
+          template_kind?: string | null
+          title?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_templates_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
       documents: {
         Row: {
+          calculation_version: number | null
+          cell_count: number | null
           content: Json | null
           created_at: string
           created_by: string
           current_file_url: string | null
           description: string | null
           document_status: Database["public"]["Enums"]["document_status"]
+          document_kind: string | null
+          editor_version: number | null
           file_size: number | null
           file_type: string | null
+          formula_count: number | null
           id: string
+          last_calculated_at: string | null
+          last_saved_by: string | null
           letterhead_id: string | null
           original_file_url: string | null
           page_count: number | null
+          sheet_count: number | null
           storage_path: string | null
           template_id: string | null
           title: string
@@ -597,18 +664,26 @@ export type Database = {
           workspace_id: string
         }
         Insert: {
+          calculation_version?: number | null
+          cell_count?: number | null
           content?: Json | null
           created_at?: string
           created_by: string
           current_file_url?: string | null
           description?: string | null
           document_status?: Database["public"]["Enums"]["document_status"]
+          document_kind?: string | null
+          editor_version?: number | null
           file_size?: number | null
           file_type?: string | null
+          formula_count?: number | null
           id?: string
+          last_calculated_at?: string | null
+          last_saved_by?: string | null
           letterhead_id?: string | null
           original_file_url?: string | null
           page_count?: number | null
+          sheet_count?: number | null
           storage_path?: string | null
           template_id?: string | null
           title: string
@@ -617,18 +692,26 @@ export type Database = {
           workspace_id: string
         }
         Update: {
+          calculation_version?: number | null
+          cell_count?: number | null
           content?: Json | null
           created_at?: string
           created_by?: string
           current_file_url?: string | null
           description?: string | null
           document_status?: Database["public"]["Enums"]["document_status"]
+          document_kind?: string | null
+          editor_version?: number | null
           file_size?: number | null
           file_type?: string | null
+          formula_count?: number | null
           id?: string
+          last_calculated_at?: string | null
+          last_saved_by?: string | null
           letterhead_id?: string | null
           original_file_url?: string | null
           page_count?: number | null
+          sheet_count?: number | null
           storage_path?: string | null
           template_id?: string | null
           title?: string

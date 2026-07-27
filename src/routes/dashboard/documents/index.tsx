@@ -16,9 +16,11 @@ import {
   FileJson,
   Layout,
   LayoutTemplate,
+  FileSpreadsheet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -62,6 +64,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { TEMPLATE_LIST, SYSTEM_TEMPLATES } from "@/features/documents/design-engine/templates";
 import { createBlankPage } from "@/features/documents/design-engine/pagination";
 import { StructuredDocument } from "@/features/documents/design-engine/schema";
+import {
+  SPREADSHEET_TEMPLATES,
+  SPREADSHEET_TEMPLATE_LIST,
+} from "@/features/spreadsheets/templates";
 import { useWorkspaceMembership } from "@/hooks/use-workspace-membership";
 
 export const Route = createFileRoute("/dashboard/documents/")({
@@ -98,44 +104,85 @@ function DocumentsIndex() {
 
   // Create Native Document Mutation
   const createNativeDocMutation = useMutation({
-    mutationFn: async ({ title, templateId }: { title: string; templateId?: string }) => {
+    mutationFn: async ({
+      title,
+      templateId,
+      isSpreadsheet,
+    }: {
+      title: string;
+      templateId?: string;
+      isSpreadsheet?: boolean;
+    }) => {
       const user = (await supabase.auth.getUser()).data.user;
       if (!user) throw new Error("Not authenticated");
 
       const workspaceId = membership?.workspaceId;
       if (!workspaceId) throw new Error("No active workspace found");
 
-      let finalContent: StructuredDocument;
+      let finalContent: any;
+      const kind = isSpreadsheet ? "spreadsheet" : "native_document";
 
-      if (templateId && SYSTEM_TEMPLATES[templateId]) {
-        // Deep clone template
-        finalContent = JSON.parse(JSON.stringify(SYSTEM_TEMPLATES[templateId]));
-        finalContent.id = crypto.randomUUID();
-        finalContent.title = title;
-        // Generate new block IDs
-        finalContent.pages = finalContent.pages.map((p) => ({
-          ...p,
-          id: crypto.randomUUID(),
-          blocks: p.blocks.map((b) => ({
-            ...b,
-            id: crypto.randomUUID(),
-          })),
-        }));
+      if (isSpreadsheet) {
+        if (templateId && SPREADSHEET_TEMPLATES[templateId]) {
+          finalContent = JSON.parse(JSON.stringify(SPREADSHEET_TEMPLATES[templateId]));
+        } else {
+          // Initialize blank workbook
+          finalContent = {
+            schemaVersion: 1,
+            kind: "workbook",
+            activeSheetId: "sheet-1",
+            sheets: [
+              {
+                id: "sheet-1",
+                name: "Sheet 1",
+                order: 0,
+                rowCount: 100,
+                columnCount: 26,
+                frozenRows: 0,
+                frozenColumns: 0,
+                cells: {},
+                columnWidths: {},
+                rowHeights: {},
+                merges: [],
+                hiddenRows: [],
+                hiddenColumns: [],
+              },
+            ],
+            namedRanges: [],
+            settings: { locale: "en-ZA", calculationMode: "automatic" },
+          };
+        }
       } else {
-        // Create blank document
-        const initialPage = createBlankPage(newDocOrientation);
-        finalContent = {
-          id: crypto.randomUUID(),
-          title,
-          orientation: newDocOrientation,
-          pageSize: "A4",
-          theme: {
-            primaryColor: "#003B7A",
-            secondaryColor: "#C8102E",
-            fontFamily: "Arial",
-          },
-          pages: [initialPage],
-        };
+        if (templateId && SYSTEM_TEMPLATES[templateId]) {
+          // Deep clone template
+          finalContent = JSON.parse(JSON.stringify(SYSTEM_TEMPLATES[templateId]));
+          finalContent.id = crypto.randomUUID();
+          finalContent.title = title;
+          // Generate new block IDs
+          finalContent.pages = finalContent.pages.map((p: any) => ({
+            ...p,
+            id: crypto.randomUUID(),
+            blocks: p.blocks.map((b: any) => ({
+              ...b,
+              id: crypto.randomUUID(),
+            })),
+          }));
+        } else {
+          // Create blank document
+          const initialPage = createBlankPage(newDocOrientation);
+          finalContent = {
+            id: crypto.randomUUID(),
+            title,
+            orientation: newDocOrientation,
+            pageSize: "A4",
+            theme: {
+              primaryColor: "#003B7A",
+              secondaryColor: "#C8102E",
+              fontFamily: "Arial",
+            },
+            pages: [initialPage],
+          };
+        }
       }
 
       const { data, error } = await supabase
@@ -150,6 +197,12 @@ function DocumentsIndex() {
           document_status: "draft",
           content: finalContent as any,
           template_id: templateId || null,
+          document_kind: kind,
+          sheet_count: isSpreadsheet ? finalContent.sheets.length : 0,
+          cell_count: isSpreadsheet ? Object.keys(finalContent.sheets[0].cells).length : 0,
+          formula_count: isSpreadsheet
+            ? Object.values(finalContent.sheets[0].cells).filter((c: any) => c.formula).length
+            : 0,
         })
         .select()
         .single();
@@ -275,82 +328,147 @@ function DocumentsIndex() {
                 </DialogTrigger>
                 <DialogContent className="max-w-xl">
                   <DialogHeader>
-                    <DialogTitle>Create Premium Native Document</DialogTitle>
+                    <DialogTitle>Create Premium Workspace Asset</DialogTitle>
                     <DialogDescription>
-                      Initialize an official, deterministic document. Select a template or start
-                      blank.
+                      Initialize an official, deterministic CCSF document or interactive workbook
+                      spreadsheet.
                     </DialogDescription>
                   </DialogHeader>
 
-                  <div className="space-y-4 py-2">
-                    {/* Blank Document Selection */}
-                    <div className="p-4 border rounded-xl bg-slate-50 flex justify-between items-center">
-                      <div>
-                        <h4 className="font-bold text-sm text-slate-800">Start Blank Layout</h4>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          Customize orientation before creating.
-                        </p>
+                  <Tabs defaultValue="document" className="w-full">
+                    <TabsList className="grid w-full grid-cols-2">
+                      <TabsTrigger value="document">Branded Document</TabsTrigger>
+                      <TabsTrigger value="spreadsheet">CCSF Sheets</TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent value="document" className="space-y-4 pt-2">
+                      {/* Blank Document Selection */}
+                      <div className="p-4 border rounded-xl bg-slate-50 flex justify-between items-center">
+                        <div>
+                          <h4 className="font-bold text-sm text-slate-800">Start Blank Layout</h4>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            Customize orientation before creating.
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Select
+                            value={newDocOrientation}
+                            onValueChange={(val: any) => setNewDocOrientation(val)}
+                          >
+                            <SelectTrigger className="w-[120px] bg-white">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="portrait">Portrait</SelectItem>
+                              <SelectItem value="landscape">Landscape</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <Button
+                            size="sm"
+                            onClick={() =>
+                              createNativeDocMutation.mutate({
+                                title: `Blank CCSF Document (${newDocOrientation})`,
+                              })
+                            }
+                            disabled={createNativeDocMutation.isPending}
+                          >
+                            Create
+                          </Button>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Select
-                          value={newDocOrientation}
-                          onValueChange={(val: any) => setNewDocOrientation(val)}
-                        >
-                          <SelectTrigger className="w-[120px] bg-white">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="portrait">Portrait</SelectItem>
-                            <SelectItem value="landscape">Landscape</SelectItem>
-                          </SelectContent>
-                        </Select>
+
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                        CCSF / CPS Institutional Templates
+                      </h4>
+
+                      {/* Pre-configured System Templates List */}
+                      <div className="grid gap-2.5 max-h-[220px] overflow-y-auto pr-1">
+                        {TEMPLATE_LIST.map((template) => (
+                          <div
+                            key={template.id}
+                            className="p-3 border rounded-xl hover:border-primary cursor-pointer transition flex items-center justify-between bg-white"
+                            onClick={() =>
+                              createNativeDocMutation.mutate({
+                                title: template.title,
+                                templateId: template.id,
+                              })
+                            }
+                          >
+                            <div className="min-w-0 flex-1 pr-4">
+                              <h5 className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
+                                <Layout className="h-3.5 w-3.5 text-institution-navy" />
+                                {template.title}
+                              </h5>
+                              <p className="text-[11px] text-slate-500 mt-1 line-clamp-1">
+                                {template.description}
+                              </p>
+                            </div>
+                            <Badge className="bg-slate-100 text-slate-700 hover:bg-slate-100 capitalize shrink-0 text-[10px]">
+                              {template.pages} Page {template.orientation}
+                            </Badge>
+                          </div>
+                        ))}
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent value="spreadsheet" className="space-y-4 pt-2">
+                      {/* Blank Spreadsheet Selection */}
+                      <div className="p-4 border rounded-xl bg-slate-50 flex justify-between items-center">
+                        <div>
+                          <h4 className="font-bold text-sm text-slate-800">Start Blank Workbook</h4>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            Create a blank A-Z multi-tab spreadsheet.
+                          </p>
+                        </div>
                         <Button
                           size="sm"
                           onClick={() =>
                             createNativeDocMutation.mutate({
-                              title: `Blank CCSF Document (${newDocOrientation})`,
+                              title: "Blank CCSF Workbook",
+                              isSpreadsheet: true,
                             })
                           }
                           disabled={createNativeDocMutation.isPending}
                         >
-                          Create
+                          Create Workbook
                         </Button>
                       </div>
-                    </div>
 
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                      CCSF / CPS Institutional Templates
-                    </h4>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                        CCSF / CPS Spreadsheet Templates
+                      </h4>
 
-                    {/* Pre-configured System Templates List */}
-                    <div className="grid gap-2.5 max-h-[220px] overflow-y-auto pr-1">
-                      {TEMPLATE_LIST.map((template) => (
-                        <div
-                          key={template.id}
-                          className="p-3 border rounded-xl hover:border-primary cursor-pointer transition flex items-center justify-between bg-white"
-                          onClick={() =>
-                            createNativeDocMutation.mutate({
-                              title: template.title,
-                              templateId: template.id,
-                            })
-                          }
-                        >
-                          <div className="min-w-0 flex-1 pr-4">
-                            <h5 className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
-                              <Layout className="h-3.5 w-3.5 text-institution-navy" />
-                              {template.title}
-                            </h5>
-                            <p className="text-[11px] text-slate-500 mt-1 line-clamp-1">
-                              {template.description}
-                            </p>
+                      {/* Spreadsheet Templates List */}
+                      <div className="grid gap-2.5 max-h-[220px] overflow-y-auto pr-1">
+                        {SPREADSHEET_TEMPLATE_LIST.map((template) => (
+                          <div
+                            key={template.id}
+                            className="p-3 border rounded-xl hover:border-primary cursor-pointer transition flex items-center justify-between bg-white"
+                            onClick={() =>
+                              createNativeDocMutation.mutate({
+                                title: template.title,
+                                templateId: template.id,
+                                isSpreadsheet: true,
+                              })
+                            }
+                          >
+                            <div className="min-w-0 flex-1 pr-4">
+                              <h5 className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
+                                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+                                {template.title}
+                              </h5>
+                              <p className="text-[11px] text-slate-500 mt-1 line-clamp-1">
+                                {template.description}
+                              </p>
+                            </div>
+                            <Badge className="bg-slate-100 text-slate-700 hover:bg-slate-100 capitalize shrink-0 text-[10px]">
+                              {template.sheets} Sheet {template.orientation}
+                            </Badge>
                           </div>
-                          <Badge className="bg-slate-100 text-slate-700 hover:bg-slate-100 capitalize shrink-0 text-[10px]">
-                            {template.pages} Page {template.orientation}
-                          </Badge>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                        ))}
+                      </div>
+                    </TabsContent>
+                  </Tabs>
                 </DialogContent>
               </Dialog>
 
@@ -446,7 +564,9 @@ function DocumentsIndex() {
             </TableHeader>
             <TableBody>
               {documents?.map((doc) => {
-                const isNative = doc.file_type === "application/json";
+                const isNativeJson = doc.file_type === "application/json";
+                const isSpreadsheet = doc.document_kind === "spreadsheet";
+                const isNativeDoc = isNativeJson && !isSpreadsheet;
                 return (
                   <TableRow key={doc.id}>
                     <TableCell className="font-medium">
@@ -454,10 +574,16 @@ function DocumentsIndex() {
                         <div
                           className={cn(
                             "flex h-8 w-8 items-center justify-center rounded text-white font-bold text-xs",
-                            isNative ? "bg-institution-navy" : "bg-emerald-600",
+                            isSpreadsheet
+                              ? "bg-emerald-600"
+                              : isNativeDoc
+                                ? "bg-institution-navy"
+                                : "bg-blue-600",
                           )}
                         >
-                          {isNative ? (
+                          {isSpreadsheet ? (
+                            <FileSpreadsheet className="h-4 w-4" />
+                          ) : isNativeDoc ? (
                             <FileJson className="h-4 w-4" />
                           ) : (
                             <FileText className="h-4 w-4" />
@@ -468,7 +594,11 @@ function DocumentsIndex() {
                     </TableCell>
                     <TableCell>
                       <span className="text-xs font-semibold text-slate-500 uppercase">
-                        {isNative ? "Native Document" : "Uploaded PDF"}
+                        {isSpreadsheet
+                          ? "Spreadsheet"
+                          : isNativeDoc
+                            ? "Native Document"
+                            : "Uploaded PDF"}
                       </span>
                     </TableCell>
                     <TableCell>
@@ -527,7 +657,9 @@ function DocumentsIndex() {
       ) : (
         <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-4">
           {documents?.map((doc) => {
-            const isNative = doc.file_type === "application/json";
+            const isNativeJson = doc.file_type === "application/json";
+            const isSpreadsheet = doc.document_kind === "spreadsheet";
+            const isNativeDoc = isNativeJson && !isSpreadsheet;
             return (
               <Card key={doc.id} className="group overflow-hidden bg-white">
                 <CardContent className="p-0">
@@ -535,12 +667,16 @@ function DocumentsIndex() {
                     <div
                       className={cn(
                         "flex h-32 items-center justify-center transition",
-                        isNative
-                          ? "bg-slate-50 text-institution-navy hover:bg-slate-100"
-                          : "bg-emerald-50/20 text-emerald-600 hover:bg-emerald-50/50",
+                        isSpreadsheet
+                          ? "bg-emerald-50/30 text-emerald-600 hover:bg-emerald-50/50"
+                          : isNativeDoc
+                            ? "bg-slate-50 text-institution-navy hover:bg-slate-100"
+                            : "bg-blue-50/20 text-blue-600 hover:bg-blue-50/50",
                       )}
                     >
-                      {isNative ? (
+                      {isSpreadsheet ? (
+                        <FileSpreadsheet className="h-12 w-12 transition-transform group-hover:scale-110" />
+                      ) : isNativeDoc ? (
                         <FileJson className="h-12 w-12 transition-transform group-hover:scale-110" />
                       ) : (
                         <FileText className="h-12 w-12 transition-transform group-hover:scale-110" />
@@ -556,7 +692,11 @@ function DocumentsIndex() {
                       >
                         <p className="truncate text-sm font-bold text-slate-800">{doc.title}</p>
                         <p className="text-[10px] text-slate-400 uppercase font-semibold mt-0.5">
-                          {isNative ? "Native Designer" : "Legacy PDF"}
+                          {isSpreadsheet
+                            ? "Sheets Workbook"
+                            : isNativeDoc
+                              ? "Native Designer"
+                              : "Legacy PDF"}
                         </p>
                       </Link>
                       <DropdownMenu>

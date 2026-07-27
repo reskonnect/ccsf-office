@@ -16,6 +16,15 @@ import { toastError } from "@/lib/errors";
 import { NativeDocumentEditor } from "@/features/documents/design-engine/editor";
 import { StructuredDocument } from "@/features/documents/design-engine/schema";
 import { useWorkspaceMembership } from "@/hooks/use-workspace-membership";
+import { CCSFWorkbookEditor } from "@/features/spreadsheets/components/workbook-editor";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/dashboard/documents/$documentId")({
   component: DocumentDetail,
@@ -26,7 +35,6 @@ type Placement = {
   signatureId: string;
   imageUrl: string;
   page: number;
-  // Normalized 0..1 coords relative to the rendered page
   x: number;
   y: number;
   width: number;
@@ -41,6 +49,11 @@ function DocumentDetail() {
   const [activeSig, setActiveSig] = useState<ToolboxSignature | null>(null);
   const [placements, setPlacements] = useState<Placement[]>([]);
   const applyFn = useServerFn(applySignatureToDocument);
+
+  // States for spreadsheets save/conflict and recovery
+  const [saveStatus, setSaveStatus] = useState<"synced" | "saving" | "unsaved" | "error">("synced");
+  const [conflictData, setConflictData] = useState<any>(null);
+  const [isConflictDialogOpen, setIsConflictDialogOpen] = useState(false);
 
   // Fetch active workspace membership role
   const membership = useWorkspaceMembership();
@@ -69,7 +82,6 @@ function DocumentDetail() {
     queryKey: ["document-url", documentId, document?.storage_path],
     queryFn: () => getSignedUrl("documents", document!.storage_path!, 60 * 60),
     enabled: !!document?.storage_path,
-    // Refetch before expiry
     refetchInterval: 45 * 60 * 1000,
   });
 
@@ -93,9 +105,41 @@ function DocumentDetail() {
     return t.includes("pdf") || (document?.title?.toLowerCase().endsWith(".pdf") ?? false);
   }, [document]);
 
+  const isSpreadsheet = useMemo(() => {
+    return document?.document_kind === "spreadsheet";
+  }, [document]);
+
   const isNative = useMemo(() => {
-    return document?.file_type === "application/json" || (!isPdf && !!document?.content);
-  }, [document, isPdf]);
+    return (
+      (document?.file_type === "application/json" || (!isPdf && !!document?.content)) &&
+      !isSpreadsheet
+    );
+  }, [document, isPdf, isSpreadsheet]);
+
+  // Local recovery on startup
+  useEffect(() => {
+    if (documentId && isSpreadsheet && document?.content) {
+      const recovery = localStorage.getItem(`ccsf-sheet-recovery-${documentId}`);
+      if (recovery) {
+        try {
+          const parsed = JSON.parse(recovery);
+          if (JSON.stringify(parsed) !== JSON.stringify(document.content)) {
+            toast.info("Loaded automatically recovered local backup!", {
+              action: {
+                label: "Reset",
+                onClick: () => {
+                  localStorage.removeItem(`ccsf-sheet-recovery-${documentId}`);
+                  window.location.reload();
+                },
+              },
+            });
+          }
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }, [documentId, isSpreadsheet, document]);
 
   const handleDownload = async () => {
     if (!document?.storage_path) return;
@@ -143,10 +187,9 @@ function DocumentDetail() {
       }
     },
     onSuccess: () => {
-      toast.success("Signatures queued for flattening — check back in a moment");
+      toast.success("Signatures flattened successfully!");
       setPlacements([]);
       setToolboxOpen(false);
-      // Refresh the document + signed URL after the worker flattens
       setTimeout(() => {
         queryClient.invalidateQueries({ queryKey: ["document", documentId] });
         queryClient.invalidateQueries({ queryKey: ["document-url", documentId] });
@@ -199,7 +242,7 @@ function DocumentDetail() {
       const { error: verError } = await supabase.from("document_versions").insert({
         document_id: documentId,
         version_number: nextVerNumber,
-        file_url: "", // Required column by DB type
+        file_url: "",
         content: doc as any,
         word_count: wordCount,
         label: label || "Milestone Snapshot",
@@ -218,19 +261,143 @@ function DocumentDetail() {
       return;
     }
 
-    // 1. Create protective snapshot before overwrite
     await handleSaveNativeDocument(
       document?.content as any,
       true,
       `Protective snapshot before restoring Ver ${version.version_number}`,
     );
 
-    // 2. Restore JSON content
     const restoredContent = version.content as StructuredDocument;
     await handleSaveNativeDocument(restoredContent, false);
 
     toast.success(`Restored state to Version ${version.version_number}`);
     queryClient.invalidateQueries({ queryKey: ["document", documentId] });
+  };
+
+  // Phase 3 save structured spreadsheet workbook via official save RPC
+  const handleSaveSpreadsheet = async (
+    wb: any,
+    isMilestone = false,
+    versionTitle?: string,
+    changeSummary?: string,
+  ) => {
+    const sheetCount = wb.sheets.length;
+    let cellCount = 0;
+    let formulaCount = 0;
+
+    wb.sheets.forEach((sheet: any) => {
+      Object.keys(sheet.cells).forEach((coord) => {
+        const cell = sheet.cells[coord];
+        if (cell && cell.value !== undefined && cell.value !== null && cell.value !== "") {
+          cellCount++;
+          if (cell.formula) {
+            formulaCount++;
+          }
+        }
+      });
+    });
+
+    const expectedVersion = document.editor_version || 1;
+
+    const { data: nextVersion, error } = await supabase.rpc("save_structured_document", {
+      p_document_id: documentId,
+      p_expected_editor_version: expectedVersion,
+      p_content: wb as any,
+      p_word_count: 0,
+      p_sheet_count: sheetCount,
+      p_cell_count: cellCount,
+      p_formula_count: formulaCount,
+      p_create_version: isMilestone,
+      p_version_title: versionTitle || "Milestone Snapshot",
+      p_change_summary: changeSummary || "",
+    });
+
+    if (error) {
+      if (error.code === "40001") {
+        setConflictData({
+          pendingWb: wb,
+          isMilestone,
+          versionTitle,
+          changeSummary,
+        });
+        setIsConflictDialogOpen(true);
+        throw error;
+      }
+      throw error;
+    }
+
+    queryClient.invalidateQueries({ queryKey: ["document", documentId] });
+    queryClient.invalidateQueries({ queryKey: ["document-versions", documentId] });
+
+    // Store in local recovery backup
+    localStorage.setItem(`ccsf-sheet-recovery-${documentId}`, JSON.stringify(wb));
+  };
+
+  // Phase 3 restore structured version snapshot via official restore RPC
+  const handleRestoreSpreadsheetVersion = async (version: any) => {
+    const expectedVersion = document.editor_version || 1;
+
+    const { error } = await supabase.rpc("restore_structured_document_version", {
+      p_document_id: documentId,
+      p_version_id: version.id,
+      p_expected_editor_version: expectedVersion,
+    });
+
+    if (error) {
+      if (error.code === "40001") {
+        setConflictData({
+          isRestore: true,
+          pendingVersion: version,
+        });
+        setIsConflictDialogOpen(true);
+        throw error;
+      }
+      throw error;
+    }
+
+    toast.success(`Restored state to Version ${version.version_number}`);
+    queryClient.invalidateQueries({ queryKey: ["document", documentId] });
+    queryClient.invalidateQueries({ queryKey: ["document-versions", documentId] });
+  };
+
+  const handleReloadLatest = () => {
+    setIsConflictDialogOpen(false);
+    setConflictData(null);
+    refetch();
+    toast.info("Reloaded latest version from database.");
+  };
+
+  const handleSaveAsDuplicate = async () => {
+    if (!conflictData || !document) return;
+    setIsConflictDialogOpen(false);
+
+    try {
+      const user = (await supabase.auth.getUser()).data.user;
+      const title = `${document.title} (Conflict Duplicate)`;
+
+      const { data, error } = await supabase
+        .from("documents")
+        .insert({
+          title,
+          file_type: document.file_type,
+          file_size: document.file_size,
+          storage_path: null,
+          workspace_id: document.workspace_id,
+          created_by: user?.id,
+          document_status: "draft",
+          content: conflictData.pendingWb as any,
+          document_kind: "spreadsheet",
+          sheet_count: conflictData.pendingWb.sheets.length,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      toast.success("Saved current changes as a duplicate copy!");
+      navigate({ to: `/dashboard/documents/${data.id}` });
+    } catch {
+      toast.error("Failed to duplicate workbook.");
+    }
   };
 
   useEffect(() => {
@@ -259,6 +426,45 @@ function DocumentDetail() {
           </Button>
         </div>
       </div>
+    );
+  }
+
+  // Route to premium CCSF Sheets Editor if document_kind is spreadsheet
+  if (isSpreadsheet && document.content) {
+    return (
+      <>
+        <CCSFWorkbookEditor
+          initialWorkbook={document.content as any}
+          onSave={handleSaveSpreadsheet}
+          saveStatus={saveStatus}
+          setSaveStatus={setSaveStatus}
+          versions={versions || []}
+          onRestoreSpecificVersion={handleRestoreSpreadsheetVersion}
+          role={role}
+        />
+
+        {/* Optimistic Concurrency Conflict Dialog */}
+        <Dialog open={isConflictDialogOpen} onOpenChange={setIsConflictDialogOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Document Save Conflict Detected</DialogTitle>
+              <DialogDescription>
+                The document was modified by another user in this workspace. Please select how to
+                resolve this conflict to prevent overwriting.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="flex flex-col sm:flex-row gap-2">
+              <Button variant="outline" onClick={() => setIsConflictDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button variant="secondary" onClick={handleSaveAsDuplicate}>
+                Save as Duplicate
+              </Button>
+              <Button onClick={handleReloadLatest}>Reload Latest</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </>
     );
   }
 

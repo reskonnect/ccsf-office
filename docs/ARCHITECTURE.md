@@ -43,6 +43,7 @@ Phase 2 implements a premium, deterministic, and client-side native document-des
 ### Block Schema model
 
 Stored blocks adhere to the strict `DocumentBlock` schema:
+
 ```ts
 export interface DocumentBlock {
   id: string;
@@ -60,21 +61,24 @@ export interface DocumentBlock {
 }
 ```
 
-### Autosave & Versioning Model
+---
 
-- **Autosave:** Updates the current `documents.content` using a debounced timer (3 seconds) to prevent keystroke congestion.
-- **Milestone Snapshot:** Explicitly saved in `document_versions` containing label, change description, and a JSONB clone of the schema.
-- **Version Restoration:** Non-destructive restore. Creates a protective snapshot of the current state before replacing it with the historical version's JSONB block payload.
+## Phase 3 CCSF Sheets spreadsheet workspace
 
-### Permissions
+Phase 3 implements a modular, high-fidelity client-side interactive spreadsheet workspace located under `src/features/spreadsheets/`.
 
-- **Viewer:** Read-only viewing mode on both A4 workspace and document lists. Cannot trigger saves, edits, or deletes.
-- **Member:** Can create, edit own documents, and list workspace content. Cannot delete another user's document.
-- **Admin/Owner:** Has full management capabilities, including restoring historical versions and deleting/archiving.
+### Key architecture choices
 
-### Rollback Process
+1. **Unified JSON Workbook Schema**
+   Spreadsheets are serialized as atomic workbooks containing multiple sheets, sheet dimensions, custom styles, column widths, and cell coordinates mapping to sparse formula structures. The JSON is stored in `documents.content` and reconciled on-save using dedicated Supabase RPCs.
 
-In the event of a client crash or broken layout, the user can:
-1. Open the "Version Snapshot" log in the Properties tab.
-2. Select any previous working milestone version and click "Restore".
-3. The engine automatically creates a backup snapshot of the current state, and reverts the canvas back to the clean history.
+2. **Deterministic Formula Evaluation Engine**
+   A stateful, non-eval based recursive interpreter is designed to handle mathematical, conditional, and string operators. It supports multi-sheet lookup queries (`Sheet2!A1`), absolute anchors (`$A$1`), ranges (`SUM(A1:B3)`), dependency trees recalculation, and circular dependency checks returning specific deterministic errors.
+
+3. **Multi-Sheet XLSX & CSV Import/Export**
+   Features client-side excel workbook rendering using SheetJS (`xlsx`) and Papaparse (`papaparse`), allowing fluid download and import streams while recalculating metrics: `sheet_count`, `cell_count`, and `formula_count`.
+
+4. **Autosave & Concurrency Hardening**
+   - **Autosave RPC:** Debounced workspace saves trigger the atomic `public.save_structured_document` database handler.
+   - **Concurrency Locks:** Checks of `documents.editor_version` manage simultaneous editing sessions, handling `SQLSTATE 40001` via options to Reload Latest, Save as Duplicate, or Cancel.
+   - **Local Recovery:** Automatic fallback preservation inside `localStorage` prevents data loss from connection timeouts.
