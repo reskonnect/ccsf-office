@@ -6,61 +6,46 @@ updated.
 
 ## Phase 0 — Governance and free-tier controls
 
-Status: completed and merged in pull request #1.
-
-- Record the current architecture, project state, release method, and handoff.
-- Apply and source-control the free-tier database hardening migration.
-- Limit GitHub Actions to pull requests and manual runs.
-- Cancel superseded CI.
-- Avoid CI artifacts.
-- Skip Vercel deployments for journal, documentation, planning, and
-  migration-only changes.
-
-Acceptance: migration verified, the production build passes, the existing lint
-baseline is recorded, one preview passes, and the Phase 0 checkpoint is merged.
+Status: completed and merged.
 
 ## Phase 1 — CCSF/TUT institutional shell
 
-Status: implementation and local verification complete on
-`agent/phase-1-institutional-shell`; checkpoint preview and review pending.
+Status: completed and merged.
 
-- Confirm the approved CCSF/TUT name, logo, colors, typography, and usage rules.
-- Replace OfficeKonnect placeholder branding throughout public, auth, and
-  dashboard surfaces.
-- Define workspace roles and permission vocabulary.
-- Align desktop and mobile navigation to the approved information architecture.
-- Enforce stronger free-plan-compatible password rules and prepare MFA UX.
-- Clean and normalize the existing lint baseline, then enable repository-wide
-  lint as a required checkpoint gate.
+## Phase 2 — Native documents and Design Engine
 
-Acceptance: branding is consistent, navigation is responsive, role boundaries
-are documented and tested, and authentication changes do not lock out existing
-users.
+Status: Completed on branch `jules/phase-2-native-documents-design-engine`.
 
-## Phase 2 — Native documents
+- Moved and renamed branding assets inside `src/assets/brand/`.
+- Created robust schema and modular design-engine under `src/features/documents/design-engine/`.
+- Built the Premium three-panel responsive document editor workspace.
+- Shipped 4 executable, pre-configured institutional templates (Operating Structure, Weekly Report, Safety Orientation, Pretoria Map).
+- Designed structured JSONB database storage model inside `documents.content`.
+- Implemented robust, debounced autosaves, milestone versioning, preflight diagnostic checks, and direct browser-print PDF export.
 
-- Implement editable native documents, templates, and institutional
-  letterheads.
-- Define autosave, versioning, export, and recovery behavior.
-- Keep large binary assets in Supabase Storage.
-
-Acceptance: a user can create, edit, save, version, and export a branded
-document on desktop and mobile.
+Acceptance: A user can create, edit, save, version, and print a branded native document on desktop, tablet, and mobile with high-fidelity, verified aspect-ratio preservation.
 
 ## Phase 3 — Spreadsheet workspace
 
-- Add spreadsheet creation and editing.
-- Support controlled XLSX and CSV import/export.
-- Validate file size, formula, and parsing limits.
+Status: Completed at commit `d47fb0f2b6d4ad46fe7ece0211a816a5dd875baf`.
 
-Acceptance: representative workbooks round-trip without silent data loss.
+- Added native spreadsheet creation and interactive grid editing.
+- Supported controlled, formula-preserved multi-tab XLSX and CSV import/export.
+- Implemented robust 20+ operators formula evaluation engine with dependency tree cascades and circular cycle tracking (`#CYCLE!`).
+- Handled SQLSTATE 40001 optimistic concurrency lock conflicts.
+
+Acceptance: Representative workbooks round-trip without silent data loss.
 
 ## Phase 4 — Review and work queues
 
-- Add assignment, review, approval, rejection, and resubmission workflows.
-- Add role-aware queues, states, ownership, and audit events.
+Status: Completed on branch `jules/phase-2-native-documents-design-engine-7322552557961610778`.
 
-Acceptance: every state transition is authorized, traceable, and recoverable.
+- Added multi-step review, approval, rejection, and distribution acknowledgement workflows.
+- Implemented role-aware work-queues (Overdue, Due now, Upcoming, No deadline, Completed recently).
+- Created immutable snapshot viewers for reviews, securing document revisions at time of submission.
+- Engineered comment edit & resolve threads, audit events timelines, and backend-owned transactional system notifications.
+
+Acceptance: Every state transition is authorized, traceable, and recoverable.
 
 ## Phase 5 — E-signing
 
