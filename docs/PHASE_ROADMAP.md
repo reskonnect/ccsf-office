@@ -27,18 +27,25 @@ Acceptance: A user can create, edit, save, version, and print a branded native d
 
 ## Phase 3 — Spreadsheet workspace
 
-- Add spreadsheet creation and editing.
-- Support controlled XLSX and CSV import/export.
-- Validate file size, formula, and parsing limits.
+Status: Completed at commit `d47fb0f2b6d4ad46fe7ece0211a816a5dd875baf`.
 
-Acceptance: representative workbooks round-trip without silent data loss.
+- Added native spreadsheet creation and interactive grid editing.
+- Supported controlled, formula-preserved multi-tab XLSX and CSV import/export.
+- Implemented robust 20+ operators formula evaluation engine with dependency tree cascades and circular cycle tracking (`#CYCLE!`).
+- Handled SQLSTATE 40001 optimistic concurrency lock conflicts.
+
+Acceptance: Representative workbooks round-trip without silent data loss.
 
 ## Phase 4 — Review and work queues
 
-- Add assignment, review, approval, rejection, and resubmission workflows.
-- Add role-aware queues, states, ownership, and audit events.
+Status: Completed on branch `jules/phase-2-native-documents-design-engine-7322552557961610778`.
 
-Acceptance: every state transition is authorized, traceable, and recoverable.
+- Added multi-step review, approval, rejection, and distribution acknowledgement workflows.
+- Implemented role-aware work-queues (Overdue, Due now, Upcoming, No deadline, Completed recently).
+- Created immutable snapshot viewers for reviews, securing document revisions at time of submission.
+- Engineered comment edit & resolve threads, audit events timelines, and backend-owned transactional system notifications.
+
+Acceptance: Every state transition is authorized, traceable, and recoverable.
 
 ## Phase 5 — E-signing
 

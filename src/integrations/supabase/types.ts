@@ -1793,11 +1793,562 @@ export type Database = {
         }
         Relationships: []
       }
+      workflow_templates: {
+        Row: {
+          id: string
+          workspace_id: string
+          name: string
+          description: string | null
+          entity_type: string
+          version: number
+          is_active: boolean
+          created_by: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          workspace_id: string
+          name: string
+          description?: string | null
+          entity_type?: string
+          version?: number
+          is_active?: boolean
+          created_by: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          workspace_id?: string
+          name?: string
+          description?: string | null
+          entity_type?: string
+          version?: number
+          is_active?: boolean
+          created_by?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflow_templates_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      workflow_template_steps: {
+        Row: {
+          id: string
+          template_id: string
+          step_order: number
+          name: string
+          description: string | null
+          step_type: string
+          assignment_mode: string
+          assigned_user_id: string | null
+          assigned_workspace_role: Database["public"]["Enums"]["workspace_role"] | null
+          required_decisions: number
+          allow_changes: boolean
+          allow_reject: boolean
+          due_in_hours: number | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          template_id: string
+          step_order: number
+          name: string
+          description?: string | null
+          step_type: string
+          assignment_mode: string
+          assigned_user_id?: string | null
+          assigned_workspace_role?: Database["public"]["Enums"]["workspace_role"] | null
+          required_decisions?: number
+          allow_changes?: boolean
+          allow_reject?: boolean
+          due_in_hours?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          template_id?: string
+          step_order?: number
+          name?: string
+          description?: string | null
+          step_type?: string
+          assignment_mode?: string
+          assigned_user_id?: string | null
+          assigned_workspace_role?: Database["public"]["Enums"]["workspace_role"] | null
+          required_decisions?: number
+          allow_changes?: boolean
+          allow_reject?: boolean
+          due_in_hours?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflow_template_steps_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "workflow_templates"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      workflow_runs: {
+        Row: {
+          id: string
+          workspace_id: string
+          document_id: string
+          document_version_id: string
+          template_id: string | null
+          template_version: number | null
+          title: string
+          status: string
+          current_step_order: number
+          workflow_revision: number
+          document_editor_version_at_submission: number
+          started_by: string
+          due_at: string | null
+          started_at: string
+          completed_at: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          cancellation_reason: string | null
+          metadata: Json
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          workspace_id: string
+          document_id: string
+          document_version_id: string
+          template_id?: string | null
+          template_version?: number | null
+          title: string
+          status?: string
+          current_step_order?: number
+          workflow_revision?: number
+          document_editor_version_at_submission: number
+          started_by: string
+          due_at?: string | null
+          started_at?: string
+          completed_at?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          cancellation_reason?: string | null
+          metadata?: Json
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          workspace_id?: string
+          document_id?: string
+          document_version_id?: string
+          template_id?: string | null
+          template_version?: number | null
+          title?: string
+          status?: string
+          current_step_order?: number
+          workflow_revision?: number
+          document_editor_version_at_submission?: number
+          started_by?: string
+          due_at?: string | null
+          started_at?: string
+          completed_at?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          cancellation_reason?: string | null
+          metadata?: Json
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflow_runs_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workflow_runs_document_version_id_fkey"
+            columns: ["document_version_id"]
+            isOneToOne: false
+            referencedRelation: "document_versions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workflow_runs_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "workflow_templates"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      workflow_steps: {
+        Row: {
+          id: string
+          run_id: string
+          step_order: number
+          name: string
+          description: string | null
+          step_type: string
+          status: string
+          required_decisions: number
+          allow_changes: boolean
+          allow_reject: boolean
+          due_at: string | null
+          started_at: string | null
+          completed_at: string | null
+          metadata: Json
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          run_id: string
+          step_order: number
+          name: string
+          description?: string | null
+          step_type: string
+          status?: string
+          required_decisions?: number
+          allow_changes?: boolean
+          allow_reject?: boolean
+          due_at?: string | null
+          started_at?: string | null
+          completed_at?: string | null
+          metadata?: Json
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          run_id?: string
+          step_order?: number
+          name?: string
+          description?: string | null
+          step_type?: string
+          status?: string
+          required_decisions?: number
+          allow_changes?: boolean
+          allow_reject?: boolean
+          due_at?: string | null
+          started_at?: string | null
+          completed_at?: string | null
+          metadata?: Json
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflow_steps_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "workflow_runs"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      workflow_step_assignees: {
+        Row: {
+          id: string
+          step_id: string
+          user_id: string
+          assigned_by: string
+          participant_role: string
+          status: string
+          decision_comment: string | null
+          decided_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          step_id: string
+          user_id: string
+          assigned_by: string
+          participant_role: string
+          status?: string
+          decision_comment?: string | null
+          decided_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          step_id?: string
+          user_id?: string
+          assigned_by?: string
+          participant_role?: string
+          status?: string
+          decision_comment?: string | null
+          decided_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflow_step_assignees_step_id_fkey"
+            columns: ["step_id"]
+            isOneToOne: false
+            referencedRelation: "workflow_steps"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      workflow_decisions: {
+        Row: {
+          id: string
+          run_id: string
+          step_id: string
+          assignment_id: string
+          actor_id: string
+          decision: string
+          comment: string | null
+          workflow_revision: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          run_id: string
+          step_id: string
+          assignment_id: string
+          actor_id: string
+          decision: string
+          comment?: string | null
+          workflow_revision: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          run_id?: string
+          step_id?: string
+          assignment_id?: string
+          actor_id?: string
+          decision?: string
+          comment?: string | null
+          workflow_revision?: number
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflow_decisions_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "workflow_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workflow_decisions_step_id_fkey"
+            columns: ["step_id"]
+            isOneToOne: false
+            referencedRelation: "workflow_steps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workflow_decisions_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "workflow_step_assignees"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      workflow_comments: {
+        Row: {
+          id: string
+          run_id: string
+          step_id: string | null
+          author_id: string
+          body: string
+          parent_id: string | null
+          is_resolved: boolean
+          resolved_by: string | null
+          resolved_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          run_id: string
+          step_id?: string | null
+          author_id: string
+          body: string
+          parent_id?: string | null
+          is_resolved?: boolean
+          resolved_by?: string | null
+          resolved_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          run_id?: string
+          step_id?: string | null
+          author_id?: string
+          body?: string
+          parent_id?: string | null
+          is_resolved?: boolean
+          resolved_by?: string | null
+          resolved_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflow_comments_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "workflow_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workflow_comments_step_id_fkey"
+            columns: ["step_id"]
+            isOneToOne: false
+            referencedRelation: "workflow_steps"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      workflow_events: {
+        Row: {
+          id: string
+          run_id: string
+          step_id: string | null
+          actor_id: string | null
+          event_type: string
+          from_status: string | null
+          to_status: string | null
+          data: Json
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          run_id: string
+          step_id?: string | null
+          actor_id?: string | null
+          event_type: string
+          from_status?: string | null
+          to_status?: string | null
+          data?: Json
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          run_id?: string
+          step_id?: string | null
+          actor_id?: string | null
+          event_type?: string
+          from_status?: string | null
+          to_status?: string | null
+          data?: Json
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflow_events_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "workflow_runs"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
     }
     Views: {
-      [_ in never]: never
+      workflow_work_queue: {
+        Row: {
+          assignment_id: string | null
+          run_id: string | null
+          step_id: string | null
+          workspace_id: string | null
+          document_id: string | null
+          document_version_id: string | null
+          document_title: string | null
+          document_kind: string | null
+          workflow_title: string | null
+          workflow_status: string | null
+          workflow_revision: number | null
+          step_order: number | null
+          step_name: string | null
+          step_type: string | null
+          due_at: string | null
+          participant_role: string | null
+          assignment_status: string | null
+          started_by: string | null
+          started_at: string | null
+          updated_at: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
+      start_document_workflow: {
+        Args: {
+          p_document_id: string
+          p_template_id: string
+          p_due_at?: string | null
+        }
+        Returns: Database["public"]["Tables"]["workflow_runs"]["Row"]
+      }
+      submit_workflow_decision: {
+        Args: {
+          p_assignment_id: string
+          p_decision: string
+          p_comment?: string | null
+        }
+        Returns: Database["public"]["Tables"]["workflow_runs"]["Row"]
+      }
+      resubmit_document_workflow: {
+        Args: {
+          p_run_id: string
+          p_expected_document_editor_version: number
+          p_comment?: string | null
+        }
+        Returns: Database["public"]["Tables"]["workflow_runs"]["Row"]
+      }
+      cancel_document_workflow: {
+        Args: {
+          p_run_id: string
+          p_reason: string
+        }
+        Returns: Database["public"]["Tables"]["workflow_runs"]["Row"]
+      }
+      reassign_workflow_assignment: {
+        Args: {
+          p_assignment_id: string
+          p_new_user_id: string
+          p_reason: string
+        }
+        Returns: Database["public"]["Tables"]["workflow_step_assignees"]["Row"]
+      }
+      update_workflow_comment: {
+        Args: {
+          p_comment_id: string
+          p_body: string
+        }
+        Returns: Database["public"]["Tables"]["workflow_comments"]["Row"]
+      }
+      resolve_workflow_comment: {
+        Args: {
+          p_comment_id: string
+          p_resolved: boolean
+        }
+        Returns: Database["public"]["Tables"]["workflow_comments"]["Row"]
+      }
       claim_jobs: {
         Args: {
           p_kinds?: Database["public"]["Enums"]["job_kind"][]

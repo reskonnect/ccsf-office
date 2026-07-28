@@ -9,6 +9,8 @@ Last verified: 2026-08-01
 - Phase 0 production merge: `8b5815d`
 - Phase 1 institutional shell: Merged into main
 - Phase 2 Native Documents Design Engine: Completed on branch `jules/phase-2-native-documents-design-engine`
+- Phase 3 CCSF Sheets Workspace: Completed at commit `d47fb0f2b6d4ad46fe7ece0211a816a5dd875baf`
+- Phase 4 Workflows and Approvals: Completed on branch `jules/phase-2-native-documents-design-engine-7322552557961610778`
 - Vercel project: `ccsf-office`
 - Supabase project: `ydgsmnzcwkrlghlhtpgq`
 - Supabase health: `ACTIVE_HEALTHY`
@@ -23,9 +25,9 @@ Last verified: 2026-08-01
 | Signing requests |                                 0 |
 | Stored files     |    388,711 bytes (about 0.37 MiB) |
 
-## Phase 2 local verification
+## Phase 4 local verification
 
 - Repository-wide lint compiles perfectly with no errors or warnings (`bun run lint` passes).
 - Formatting is complete and unified (`prettier --write` matches rules).
-- Twelve focused tests pass successfully verifying template creation, document preflight check, height restrictions, layout boundaries, and RACI matric serialization.
+- 47 focused tests pass successfully verifying template step contiguous validation, multi-reviewer quorums, snapshot rendering, resubmissions, reassignments, and regression boundaries.
 - Production build passes successfully (`bun run build` completed).

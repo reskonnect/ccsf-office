@@ -1,7 +1,20 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, Download, PenTool, Share2, Loader2, X, Save, Check } from "lucide-react";
+import {
+  ChevronLeft,
+  Download,
+  PenTool,
+  Share2,
+  Loader2,
+  X,
+  Save,
+  Check,
+  ClipboardList,
+  Shield,
+  History,
+  ExternalLink,
+} from "lucide-react";
 import { Rnd } from "react-rnd";
 import { Button } from "@/components/ui/button";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -25,6 +38,13 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export const Route = createFileRoute("/dashboard/documents/$documentId")({
   component: DocumentDetail,
@@ -55,9 +75,15 @@ function DocumentDetail() {
   const [conflictData, setConflictData] = useState<any>(null);
   const [isConflictDialogOpen, setIsConflictDialogOpen] = useState(false);
 
+  // State for starting workflow
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
+  const [isSubmitWorkflowOpen, setIsSubmitWorkflowOpen] = useState(false);
+
   // Fetch active workspace membership role
   const membership = useWorkspaceMembership();
   const role = membership.data?.role ?? "member";
+  const user_id = membership.data?.userId;
+  const isAdmin = role === "admin" || role === "owner";
 
   const {
     data: document,
@@ -96,6 +122,36 @@ function DocumentDetail() {
         .order("version_number", { ascending: false });
       if (error) throw error;
       return data;
+    },
+    enabled: !!documentId,
+  });
+
+  // Fetch active workflow run for document
+  const { data: activeWorkflow } = useQuery({
+    queryKey: ["active-workflow", documentId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("workflow_runs")
+        .select("*")
+        .eq("document_id", documentId)
+        .in("status", ["in_progress", "changes_requested"])
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!documentId,
+  });
+
+  // Fetch all active workflow templates
+  const { data: activeTemplates } = useQuery({
+    queryKey: ["active-templates", documentId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("workflow_templates")
+        .select("*")
+        .eq("is_active", true);
+      if (error) throw error;
+      return data || [];
     },
     enabled: !!documentId,
   });
@@ -400,6 +456,30 @@ function DocumentDetail() {
     }
   };
 
+  // Phase 4 start workflow handler
+  const startWorkflowMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedTemplateId) return;
+      const { data, error } = await supabase.rpc("start_document_workflow", {
+        p_document_id: documentId,
+        p_template_id: selectedTemplateId,
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["active-workflow", documentId] });
+      toast.success("Submitted for workspace review run!");
+      setIsSubmitWorkflowOpen(false);
+      if (data?.id) {
+        navigate({ to: `/dashboard/workflows/${data.id}` });
+      }
+    },
+    onError: (err: any) => {
+      toast.error(`Failed to start workflow: ${err.message}`);
+    },
+  });
+
   useEffect(() => {
     setPlacements([]);
   }, [documentId]);
@@ -508,6 +588,32 @@ function DocumentDetail() {
               <Check className="h-3 w-3" /> Click any page to place “{activeSig.name}”
             </span>
           )}
+
+          {/* PHASE 4: ACTIVE WORKFLOW INDICATORS */}
+          {activeWorkflow ? (
+            <Button
+              variant="outline"
+              size="sm"
+              asChild
+              className="border-amber-400 bg-amber-50/50 text-amber-700"
+            >
+              <Link to={`/dashboard/workflows/${activeWorkflow.id}`}>
+                <ClipboardList className="mr-2 h-4 w-4" />
+                Active Workflow Run
+              </Link>
+            </Button>
+          ) : (
+            (document.created_by === user_id || isAdmin) && (
+              <Button
+                size="sm"
+                onClick={() => setIsSubmitWorkflowOpen(true)}
+                className="bg-institution-navy hover:bg-slate-800"
+              >
+                <Shield className="mr-1.5 h-4 w-4" /> Submit for Review
+              </Button>
+            )
+          )}
+
           {placements.length > 0 && (
             <Button
               size="sm"
@@ -639,6 +745,46 @@ function DocumentDetail() {
           />
         )}
       </div>
+
+      {/* PHASE 4: SELECT WORKFLOW RUN DIALOG */}
+      <Dialog open={isSubmitWorkflowOpen} onOpenChange={setIsSubmitWorkflowOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Select Workspace Workflow Protocol</DialogTitle>
+            <DialogDescription>Submit this document to a multi-stage review run.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div>
+              <label className="text-xs font-bold text-slate-400 uppercase">
+                Available Templates
+              </label>
+              <Select value={selectedTemplateId} onValueChange={setSelectedTemplateId}>
+                <SelectTrigger className="bg-white">
+                  <SelectValue placeholder="Select protocol template..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {activeTemplates?.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsSubmitWorkflowOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => startWorkflowMutation.mutate()}
+              disabled={!selectedTemplateId || startWorkflowMutation.isPending}
+            >
+              Start Workflow
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

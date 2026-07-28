@@ -19,11 +19,13 @@ import { Route as AuthMfaRouteImport } from './routes/auth/mfa'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
+import { Route as DashboardWorkflowsIndexRouteImport } from './routes/dashboard/workflows/index'
 import { Route as DashboardVoiceIndexRouteImport } from './routes/dashboard/voice/index'
 import { Route as DashboardSettingsIndexRouteImport } from './routes/dashboard/settings/index'
 import { Route as DashboardMailIndexRouteImport } from './routes/dashboard/mail/index'
 import { Route as DashboardDocumentsIndexRouteImport } from './routes/dashboard/documents/index'
 import { Route as DashboardContactsIndexRouteImport } from './routes/dashboard/contacts/index'
+import { Route as DashboardWorkflowsRunIdRouteImport } from './routes/dashboard/workflows/$runId'
 import { Route as DashboardDocumentsDocumentIdRouteImport } from './routes/dashboard/documents/$documentId'
 import { Route as ApiPublicJobsTickRouteImport } from './routes/api/public/jobs-tick'
 import { Route as ApiPublicBrevoWebhookRouteImport } from './routes/api/public/brevo-webhook'
@@ -78,6 +80,11 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
   path: '/callback',
   getParentRoute: () => AuthRoute,
 } as any)
+const DashboardWorkflowsIndexRoute = DashboardWorkflowsIndexRouteImport.update({
+  id: '/workflows/',
+  path: '/workflows/',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardVoiceIndexRoute = DashboardVoiceIndexRouteImport.update({
   id: '/voice/',
   path: '/voice/',
@@ -101,6 +108,11 @@ const DashboardDocumentsIndexRoute = DashboardDocumentsIndexRouteImport.update({
 const DashboardContactsIndexRoute = DashboardContactsIndexRouteImport.update({
   id: '/contacts/',
   path: '/contacts/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardWorkflowsRunIdRoute = DashboardWorkflowsRunIdRouteImport.update({
+  id: '/workflows/$runId',
+  path: '/workflows/$runId',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardDocumentsDocumentIdRoute =
@@ -134,11 +146,13 @@ export interface FileRoutesByFullPath {
   '/api/public/brevo-webhook': typeof ApiPublicBrevoWebhookRoute
   '/api/public/jobs-tick': typeof ApiPublicJobsTickRoute
   '/dashboard/documents/$documentId': typeof DashboardDocumentsDocumentIdRoute
+  '/dashboard/workflows/$runId': typeof DashboardWorkflowsRunIdRoute
   '/dashboard/contacts/': typeof DashboardContactsIndexRoute
   '/dashboard/documents/': typeof DashboardDocumentsIndexRoute
   '/dashboard/mail/': typeof DashboardMailIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
   '/dashboard/voice/': typeof DashboardVoiceIndexRoute
+  '/dashboard/workflows/': typeof DashboardWorkflowsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -153,11 +167,13 @@ export interface FileRoutesByTo {
   '/api/public/brevo-webhook': typeof ApiPublicBrevoWebhookRoute
   '/api/public/jobs-tick': typeof ApiPublicJobsTickRoute
   '/dashboard/documents/$documentId': typeof DashboardDocumentsDocumentIdRoute
+  '/dashboard/workflows/$runId': typeof DashboardWorkflowsRunIdRoute
   '/dashboard/contacts': typeof DashboardContactsIndexRoute
   '/dashboard/documents': typeof DashboardDocumentsIndexRoute
   '/dashboard/mail': typeof DashboardMailIndexRoute
   '/dashboard/settings': typeof DashboardSettingsIndexRoute
   '/dashboard/voice': typeof DashboardVoiceIndexRoute
+  '/dashboard/workflows': typeof DashboardWorkflowsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -174,11 +190,13 @@ export interface FileRoutesById {
   '/api/public/brevo-webhook': typeof ApiPublicBrevoWebhookRoute
   '/api/public/jobs-tick': typeof ApiPublicJobsTickRoute
   '/dashboard/documents/$documentId': typeof DashboardDocumentsDocumentIdRoute
+  '/dashboard/workflows/$runId': typeof DashboardWorkflowsRunIdRoute
   '/dashboard/contacts/': typeof DashboardContactsIndexRoute
   '/dashboard/documents/': typeof DashboardDocumentsIndexRoute
   '/dashboard/mail/': typeof DashboardMailIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
   '/dashboard/voice/': typeof DashboardVoiceIndexRoute
+  '/dashboard/workflows/': typeof DashboardWorkflowsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -196,11 +214,13 @@ export interface FileRouteTypes {
     | '/api/public/brevo-webhook'
     | '/api/public/jobs-tick'
     | '/dashboard/documents/$documentId'
+    | '/dashboard/workflows/$runId'
     | '/dashboard/contacts/'
     | '/dashboard/documents/'
     | '/dashboard/mail/'
     | '/dashboard/settings/'
     | '/dashboard/voice/'
+    | '/dashboard/workflows/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -215,11 +235,13 @@ export interface FileRouteTypes {
     | '/api/public/brevo-webhook'
     | '/api/public/jobs-tick'
     | '/dashboard/documents/$documentId'
+    | '/dashboard/workflows/$runId'
     | '/dashboard/contacts'
     | '/dashboard/documents'
     | '/dashboard/mail'
     | '/dashboard/settings'
     | '/dashboard/voice'
+    | '/dashboard/workflows'
   id:
     | '__root__'
     | '/'
@@ -235,11 +257,13 @@ export interface FileRouteTypes {
     | '/api/public/brevo-webhook'
     | '/api/public/jobs-tick'
     | '/dashboard/documents/$documentId'
+    | '/dashboard/workflows/$runId'
     | '/dashboard/contacts/'
     | '/dashboard/documents/'
     | '/dashboard/mail/'
     | '/dashboard/settings/'
     | '/dashboard/voice/'
+    | '/dashboard/workflows/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -322,6 +346,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/dashboard/workflows/': {
+      id: '/dashboard/workflows/'
+      path: '/workflows'
+      fullPath: '/dashboard/workflows/'
+      preLoaderRoute: typeof DashboardWorkflowsIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/voice/': {
       id: '/dashboard/voice/'
       path: '/voice'
@@ -355,6 +386,13 @@ declare module '@tanstack/react-router' {
       path: '/contacts'
       fullPath: '/dashboard/contacts/'
       preLoaderRoute: typeof DashboardContactsIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/workflows/$runId': {
+      id: '/dashboard/workflows/$runId'
+      path: '/workflows/$runId'
+      fullPath: '/dashboard/workflows/$runId'
+      preLoaderRoute: typeof DashboardWorkflowsRunIdRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/documents/$documentId': {
@@ -404,21 +442,25 @@ const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 interface DashboardRouteChildren {
   DashboardIndexRoute: typeof DashboardIndexRoute
   DashboardDocumentsDocumentIdRoute: typeof DashboardDocumentsDocumentIdRoute
+  DashboardWorkflowsRunIdRoute: typeof DashboardWorkflowsRunIdRoute
   DashboardContactsIndexRoute: typeof DashboardContactsIndexRoute
   DashboardDocumentsIndexRoute: typeof DashboardDocumentsIndexRoute
   DashboardMailIndexRoute: typeof DashboardMailIndexRoute
   DashboardSettingsIndexRoute: typeof DashboardSettingsIndexRoute
   DashboardVoiceIndexRoute: typeof DashboardVoiceIndexRoute
+  DashboardWorkflowsIndexRoute: typeof DashboardWorkflowsIndexRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardIndexRoute: DashboardIndexRoute,
   DashboardDocumentsDocumentIdRoute: DashboardDocumentsDocumentIdRoute,
+  DashboardWorkflowsRunIdRoute: DashboardWorkflowsRunIdRoute,
   DashboardContactsIndexRoute: DashboardContactsIndexRoute,
   DashboardDocumentsIndexRoute: DashboardDocumentsIndexRoute,
   DashboardMailIndexRoute: DashboardMailIndexRoute,
   DashboardSettingsIndexRoute: DashboardSettingsIndexRoute,
   DashboardVoiceIndexRoute: DashboardVoiceIndexRoute,
+  DashboardWorkflowsIndexRoute: DashboardWorkflowsIndexRoute,
 }
 
 const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
